@@ -25,11 +25,16 @@
   --accent-neon: #48db7e;
   --destructive: #ad524d;
   --target: #22c55e;
+  --lake: #dde8ee;       /* lakes after the game: a faint blue */
+  --lake-edge: #7b98a6;
+  --suburb: #b5524c;     /* suburbs on the map: shown, but not answers */
   --guess: #3b82f6;
   --dot-ring: #0a0a0a;
   --good: #3eab5e;
   --mid: #e7c03a;
   --bad: #c83a35;
+  --band-bg: #ff6b6b;   /* the counter boxes, as in the original "Πάρε 5" */
+  --band-fg: #ffffff;
   --shadow: rgba(19, 17, 15, .14);
 
   --body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -47,12 +52,20 @@ a { color: var(--foreground); text-decoration-style: dotted; text-underline-offs
 a:hover { text-decoration-style: solid; }
 :focus-visible { outline: 3px solid var(--accent-neon); outline-offset: 2px; }
 
+/* ---------- counter boxes, bottom right corner of the screen ----------
+   Styled exactly like the counter box of the original "Πάρε 5" game (gamwtonkreza.github.io/pare5). */
+.bands { position: fixed; z-index: 20; right: max(20px, calc(env(safe-area-inset-right, 0px) + 12px)); bottom: max(20px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+  display: flex; flex-direction: column; align-items: flex-end; gap: 10px; max-width: calc(100vw - 40px); pointer-events: none; }
+.band { padding: 15px; background-color: var(--band-bg); color: var(--band-fg); border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, .2);
+  font-family: Arial, sans-serif; font-size: 16px; font-weight: bold; line-height: normal; animation: bandIn .5s; }
+@keyframes bandIn { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---------- frame ---------- */
 .app { display: flex; }
 .chart { position: relative; overflow: hidden; background: var(--background); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .chart.drag { cursor: grabbing; }
-.map, .ov { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.map, .ov, .dots { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.dots { pointer-events: none; }
 .ov { pointer-events: none; overflow: visible; }
 .side { display: flex; flex-direction: column; }
 .pad { padding-left: max(24px, env(safe-area-inset-left, 0px)); padding-right: max(24px, env(safe-area-inset-right, 0px)); }
@@ -78,8 +91,62 @@ a:hover { text-decoration-style: solid; }
 /* ---------- map ---------- */
 .map .neigh { fill: var(--muted); stroke: none; }
 .map .land { fill: var(--card); stroke: var(--foreground); stroke-width: 1.25; stroke-linejoin: round; }
-.map .pref { fill: none; stroke: var(--muted-foreground); stroke-opacity: .7; stroke-width: .6; stroke-linejoin: round; opacity: 0; transition: opacity .9s ease; }
+.map .pref { fill: none; stroke: var(--muted-foreground); stroke-opacity: .85; stroke-width: .9; stroke-linejoin: round; opacity: 0; transition: opacity .9s ease; }
 .chart.pref-on .map .pref { opacity: 1; }
+.map .lake { fill: var(--lake); stroke: var(--lake-edge); stroke-width: .8; stroke-linejoin: round; opacity: 0; transition: opacity .9s ease; }
+.chart.pref-on .map .lake { opacity: 1; }
+/* the Municipality of Thessaloniki: a faint dashed outline, after the game with the borders */
+.map .muni { fill: none; stroke: var(--muted-foreground); stroke-width: 1; stroke-dasharray: 4 3; stroke-linejoin: round; opacity: 0; transition: opacity .9s ease; }
+.chart.pref-on .map .muni { opacity: .6; }
+/* after the game: prefecture names, capitals (★) and towns, under the game's own marks */
+.ov .nm text { font: 700 10px var(--body); letter-spacing: .16em; fill: var(--foreground); fill-opacity: 1; paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; }
+.ov .xl { font: 500 11px var(--body); fill: var(--foreground); paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; }
+.ov .cty.sub .xl { fill: var(--suburb); }
+.ov .cap .xl { font-weight: 700; }
+.ov .isl text { font: italic 500 10px var(--body); letter-spacing: .03em; fill: var(--muted-foreground); fill-opacity: .9; paint-order: stroke; stroke: var(--card); stroke-width: 3px; stroke-linejoin: round; text-anchor: middle; dominant-baseline: central; }
+/* zoomed out: smaller and fainter, so the names don't weigh on the eye */
+#ovx.far .nm text { font-size: 8px; letter-spacing: .14em; fill-opacity: .9; }  /* prefectures stand out from towns */
+#ovx.far .xl { font-size: 9px; font-weight: 400; fill-opacity: .64; }
+.ov .cty.t0 .xl { font-size: 9.5px; font-weight: 400; fill-opacity: .62; }  /* places under 1,000 people: smaller, fainter */
+#ovx.far .cty.t0 .xl { font-size: 7.5px; fill-opacity: .5; }
+#ovx.far .cap .xl { font-weight: 600; }
+#ovx.far .isl text { font-size: 8.5px; fill-opacity: .85; }
+.ov .isl.sm text { font-size: 8.5px; }
+#ovx.far .isl.sm text { font-size: 7px; }
+.mapopts { position: absolute; top: 12px; left: max(12px, env(safe-area-inset-left, 0px)); background: var(--card); border: 2px solid var(--foreground); font: 600 10.5px var(--mono); letter-spacing: .08em; cursor: default; }
+.mapopts .mo-head { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 7px 10px; font: inherit; letter-spacing: .1em; text-transform: uppercase; }
+.mapopts .mo-head:hover { background: var(--accent-neon); }
+.mapopts .mo-head span { display: inline-block; margin-left: 4px; transition: transform .2s; }
+.mapopts.closed .mo-head span { transform: rotate(-90deg); }
+.mapopts .mo-body { display: grid; gap: 6px; padding: 0 10px 9px; }
+.mapopts.closed .mo-body { display: none; }
+.mapopts .mo-note { position: absolute; left: 10px; bottom: 9px; width: 86px; margin: 0; padding-left: 10px; text-indent: -10px; line-height: 1.12; font-size: 8.5px !important; font: 400 10.5px var(--body); letter-spacing: 0; color: var(--suburb); }
+.mapopts .mo-note i { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border: 1.4px solid var(--suburb); border-radius: 50%; }
+.mapopts .row { display: flex; align-items: center; gap: 8px; }
+.mapopts .lbl { min-width: 82px; color: var(--muted-foreground); text-transform: uppercase; }
+.mapopts .seg { display: flex; border: 1.5px solid var(--foreground); }
+.mapopts .seg button { background: var(--card); border: 0; border-left: 1px solid var(--border); padding: 4px 7px; font: inherit; letter-spacing: .02em; }
+.mapopts .seg button:first-child { border-left: 0; }
+/* the towns choice folds into two rows of four; the suburb note sits under the "Πόλεις" label, beside
+   the second row, so the box stays compact */
+.mapopts #optCity { display: grid; grid-template-columns: repeat(4, auto); }
+.mapopts #optCity button:nth-child(4n+1) { border-left: 0; }
+.mapopts #optCity button:nth-child(n+5) { border-top: 1px solid var(--border); }
+.mapopts .row:has(#optCity) { align-items: flex-start; }
+.mapopts .row:has(#optCity) .lbl { padding-top: 4px; }
+/* the towns choice: the second row (5k-100) folds away behind a small arrow, like the whole box */
+.mapopts #optCity:not(.more) button:nth-child(n+5) { display: none; }
+/* the arrow sits in the label column, right after "Πόλεις", so the box keeps its width */
+.mapopts .mo-more { display: inline-grid; place-items: center; vertical-align: middle; width: 17px; height: 17px; margin: -3px 0 0 5px; padding: 0; background: var(--card); border: 1.5px solid var(--foreground); font: 600 9px var(--mono); color: var(--foreground); }
+.mapopts .mo-more:hover { background: var(--accent-neon); }
+.mapopts .mo-more span { display: inline-block; transition: transform .2s; }
+.mapopts .mo-more[aria-expanded="false"] span { transform: rotate(-90deg); }
+.mapopts .mo-more.hidsel { background: var(--foreground); color: var(--card); }  /* the choice on show is folded away */
+/* folded: one row only, so the suburb note goes under it */
+.mapopts.lite .mo-note { position: static; width: auto; padding-left: 0; text-indent: 0; margin-top: -1px; }
+.mapopts .mo-body { position: relative; }
+.mapopts .seg button[aria-pressed="true"] { background: var(--foreground); color: var(--card); }
+.mapopts .seg button:hover:not([aria-pressed="true"]) { background: var(--accent-neon); }
 
 .ov .gl { font: 500 10.5px var(--mono); fill: var(--muted-foreground); paint-order: stroke; stroke: var(--background); stroke-width: 3px; stroke-linejoin: round; }
 .ov .sb { fill: none; stroke: var(--foreground); stroke-width: 1.5; }
@@ -94,6 +161,18 @@ a:hover { text-decoration-style: solid; }
 .ov .num circle { fill: var(--target); stroke: var(--dot-ring); stroke-width: 1.5; }
 .ov .num text { font: 700 11px var(--mono); fill: var(--dot-ring); text-anchor: middle; dominant-baseline: central; }
 
+/* a place's card: tap a name, a dot, a star or a game mark (never while a round is being played) */
+.pcard { position: absolute; z-index: 6; width: 236px; padding: 10px 12px 11px; background: var(--card); border: 2px solid var(--foreground); box-shadow: 4px 4px 0 var(--shadow); font-size: 13px; line-height: 1.4; cursor: default; user-select: text; -webkit-user-select: text; }
+.pcard h3 { margin: 0 24px 0 0; font: 800 17px/1.2 var(--body); letter-spacing: -.01em; }
+.pcard .reg { display: block; margin-top: 1px; font-size: 13px; }
+.pcard p { margin: 6px 0 0; color: var(--muted-foreground); }
+.pcard p b { color: var(--foreground); font-weight: 600; }
+.pcard .sub { color: var(--suburb); }
+.pcard .links { display: flex; gap: 16px; margin-top: 9px; font: 600 12px var(--body); }
+.pcard .x { position: absolute; top: 5px; right: 5px; width: 26px; height: 26px; display: grid; place-items: center; background: none; border: 0; padding: 0; color: var(--foreground); }
+.pcard .x:hover { background: var(--accent-neon); }
+.pcard .x svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; fill: none; }
+.chart.hit { cursor: pointer; }
 .zoom { position: absolute; top: 12px; right: max(12px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; border: 2px solid var(--foreground); background: var(--card); }
 .zoom button { width: 38px; height: 38px; display: grid; place-items: center; background: var(--card); border: 0; border-top: 1px solid var(--border); color: var(--foreground); padding: 0; }
 .zoom button:first-child { border-top: 0; }
@@ -103,8 +182,12 @@ a:hover { text-decoration-style: solid; }
 /* ---------- side column ---------- */
 .top { padding-block: 22px 18px; }
 .brand h1 { font: 800 32px/1.05 var(--body); letter-spacing: -.025em; margin: 0; }
+/* the tag (Αρχείο / Προβολή) stays beside the name when it fits, else goes under it, whole */
+.brand h1 .practag, .brand h1 .hname { white-space: nowrap; }
+.brand h1 .practag { font-size: 10px; padding: 2px 6px; }
 .dateline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 8px; }
 .dateline .linkbtn { margin: 0; }
+.dlinks { display: inline-flex; gap: 14px; }
 .practag { display: inline-block; vertical-align: middle; margin-left: 4px; padding: 3px 7px; background: var(--accent-neon); border: 1.5px solid var(--foreground); font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
 .date { margin: 0; font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted-foreground); }
 .tag { margin: 6px 0 0; color: var(--muted-foreground); font-size: 14px; max-width: 34ch; }
@@ -114,6 +197,11 @@ a:hover { text-decoration-style: solid; }
 .pip.cur { border: 2px solid var(--foreground); }
 .pip.good, .pip.mid, .pip.bad { border: 1.5px solid var(--foreground); }
 .pip.good { background: var(--good); } .pip.mid { background: var(--mid); } .pip.bad { background: var(--bad); color: var(--card); }
+/* after the game the pips are buttons: each opens its round's card again */
+button.pip { padding: 0; border-radius: 0; font: 600 11px var(--mono); font-variant-numeric: tabular-nums; color: var(--dot-ring); transition: transform .12s; }
+button.pip.bad { color: var(--card); }
+button.pip:hover { transform: translateY(-2px); box-shadow: 0 2px 0 var(--foreground); }
+.pip.sel { transform: translateY(-3px); box-shadow: 0 3px 0 var(--foreground); outline: 2px solid var(--foreground); outline-offset: 1px; }
 .total { font: 800 26px/1 var(--body); letter-spacing: -.03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .total small { font: 500 12px var(--mono); letter-spacing: 0; color: var(--muted-foreground); margin-left: 3px; }
 
@@ -169,10 +257,14 @@ a:hover { text-decoration-style: solid; }
 .rounds small { display: block; color: var(--muted-foreground); font-size: 12.5px; }
 .rounds .p { font: 600 14px var(--mono); font-variant-numeric: tabular-nums; }
 .rounds .todo { color: var(--muted-foreground); }
+.rounds li.pick { cursor: pointer; margin-inline: -8px; padding-inline: 8px; }
+.rounds li.pick:hover { background: var(--muted); }
+.rounds li.sel { background: var(--muted); box-shadow: inset 4px 0 0 var(--foreground); }
 .credits { margin: 22px 0 0; font-size: 12px; color: var(--muted-foreground); }
 
 @media (max-width: 859.98px) {
   /* on phones the counter boxes sit at the end of the page, so they never cover the answer box */
+  .bands { position: static; max-width: none; padding: 0 max(16px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
   .top { padding-block: 14px 12px; }
   .brand { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
   .brand h1 { font-size: 28px; }
@@ -188,11 +280,14 @@ a:hover { text-decoration-style: solid; }
 /* ---------- statistics window ---------- */
 .linkbtn { background: none; border: 0; padding: 0; margin-top: 6px; font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--foreground); text-decoration: underline dotted; text-underline-offset: 4px; }
 .linkbtn:hover { text-decoration-style: solid; }
-/* the Marilena button sits under "Αντιγραφή αποτελέσματος", exactly as wide as it */
+/* the copy button and, in gamwtonkreza2, a second one under it */
+.sharecol { display: inline-flex; flex-direction: column; gap: 8px; }
+.tinybtn { width: 100%; background: #efebe6; border: 1.5px solid var(--border); border-radius: 0; padding: 5px 6px; font: 400 11px/1.3 var(--body); color: var(--muted-foreground); text-align: center; white-space: nowrap; }
+.tinybtn:hover { border-color: var(--foreground); color: var(--foreground); background: var(--accent-neon); }
 .secondary { min-height: 48px; padding: 0 18px; background: transparent; color: var(--foreground); border: 2px solid var(--foreground); border-radius: 0; font: 700 13px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
 .secondary:hover { background: var(--accent-neon); color: var(--dot-ring); }
-#stats { width: min(560px, calc(100vw - 32px)); max-height: 86vh; padding: 0; overflow: auto; background: var(--background); color: var(--foreground); border: 2px solid var(--foreground); box-shadow: 6px 6px 0 var(--foreground); }
-#stats::backdrop { background: rgba(19, 17, 15, .45); }
+#stats, #arch { width: min(560px, calc(100vw - 32px)); max-height: 86vh; padding: 0; overflow: auto; background: var(--background); color: var(--foreground); border: 2px solid var(--foreground); box-shadow: 6px 6px 0 var(--foreground); }
+#stats::backdrop, #arch::backdrop { background: rgba(19, 17, 15, .45); }
 .dlg { padding: 20px 22px 24px; display: grid; gap: 16px; }
 .dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 2px solid var(--foreground); padding-bottom: 12px; }
 .dlg-head h2 { margin: 0; font: 800 24px/1.1 var(--body); letter-spacing: -.025em; }
@@ -222,6 +317,31 @@ a:hover { text-decoration-style: solid; }
 .past .rounds li:last-child { border-bottom: 0; }
 .empty { margin: 0; padding: 14px; border: 2px dashed var(--border); color: var(--muted-foreground); }
 .dlg .note { margin: 0; font-size: 12.5px; color: var(--muted-foreground); }
+/* the archive: every day from #1 to today, newest first */
+.days { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.days li { border-bottom: 1px solid var(--border); }
+.days button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 11px 6px; background: none; border: 0; text-align: left; }
+.days button:hover { background: var(--accent-neon); }
+.days .dn { font: 600 12px var(--mono); color: var(--muted-foreground); margin-right: 6px; }
+.days .pd { font-weight: 600; }
+.days .pt { font: 600 14px var(--mono); font-variant-numeric: tabular-nums; min-width: 3.4em; text-align: right; }
+.days .go { font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; min-width: 3.4em; text-align: right; white-space: nowrap; }
+.days .muted { color: var(--muted-foreground); font-size: 13px; }
+.days .atag { display: inline-block; margin-left: 6px; padding: 1px 5px; border: 1px solid var(--border); font: 500 9.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); vertical-align: 1px; }
+.days .ds { display: none; }
+.days .today { font-weight: 400; color: var(--muted-foreground); }
+@media (max-width: 520px) { .days .dl, .days .muted { display: none; } .days .ds { display: inline; } .days button { gap: 10px; } }
+.days li.cur button { box-shadow: inset 4px 0 0 var(--foreground); }
+/* sharing the exact answers: a tick box under the copy buttons, and the name it is shared under */
+.sharelink { margin-top: 14px; display: grid; gap: 8px; }
+.sharelink label.tick { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; cursor: pointer; }
+.sharelink input[type=checkbox] { width: 17px; height: 17px; margin: 1px 0 0; accent-color: var(--foreground); flex: none; }
+.sharelink .why { display: block; font-size: 12px; color: var(--muted-foreground); }
+.sharelink #nameshow b { color: var(--foreground); font-weight: 600; }
+.sharelink #nameshow .linkbtn { margin: 0; }
+.sharelink .namerow { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted-foreground); padding-left: 25px; }
+#myname { flex: 1; min-width: 0; max-width: 220px; font: 500 14px var(--body); padding: 6px 9px; border: 2px solid var(--foreground); border-radius: 0; background: var(--card); color: var(--foreground); }
+.notice { margin: 12px 0 0; padding: 8px 10px; border: 1.5px solid var(--foreground); background: var(--mid); font-size: 13.5px; }
 @media (prefers-reduced-motion: reduce) { .ov .tgt .pulse { animation: none; opacity: 0; } }
 </style>
 </head>
@@ -231,14 +351,15 @@ a:hover { text-decoration-style: solid; }
   <div class="side">
     <header class="top pad">
       <div class="brand">
-        <h1>Pinpoint Greece (gtk2)</h1>
-        <div class="dateline"><p class="date" id="date"></p><button type="button" class="linkbtn" id="statsBtn">Στατιστικά</button></div>
+        <h1><span class="hname">Pinpoint Greece (gtk2)</span> <span class="practag" id="archtag" hidden>Αρχείο</span></h1>
+        <div class="dateline"><p class="date" id="date"></p><span class="dlinks"><button type="button" class="linkbtn" id="statsBtn">Στατιστικά</button><button type="button" class="linkbtn" id="archBtn">Αρχείο</button></span></div>
       </div>
       <p class="tag">Βρες την πόλη ή το χωριό που απεικονίζεται στο χάρτη, όσο πιο κοντά γίνεται κάθε φορά.</p>
       <div class="status">
         <div class="pips" id="pips" aria-label="Βαθμοί ανά γύρο"></div>
         <div class="total" aria-label="Σύνολο βαθμών"><span id="total">0</span><small>/5000</small></div>
       </div>
+      <p class="notice" id="notice" hidden></p>
     </header>
 
     <section class="panel pad" id="panel" aria-live="polite">
@@ -256,7 +377,7 @@ a:hover { text-decoration-style: solid; }
       </form>
 
       <div id="reveal" hidden>
-        <p class="eyebrow">Σωστή απάντηση</p>
+        <p class="eyebrow" id="rlbl">Σωστή απάντηση</p>
         <p class="place" id="rplace"></p>
         <p class="meta" id="rmeta"></p>
         <dl class="stats">
@@ -264,7 +385,7 @@ a:hover { text-decoration-style: solid; }
           <div><dt>Βαθμοί</dt><dd id="rpts"></dd></div>
         </dl>
         <p class="yours" id="ryours"></p>
-        <div class="actions"><button type="button" class="primary" id="next">Επόμενος γύρος</button></div>
+        <div class="actions"><button type="button" class="primary" id="next">Επόμενος γύρος</button><button type="button" class="primary" id="back" hidden>← Αποτελέσματα</button></div>
       </div>
 
       <div id="done" hidden>
@@ -278,9 +399,18 @@ a:hover { text-decoration-style: solid; }
         </dl>
         <p class="best" id="dbest"></p>
         <div class="actions">
-          <button type="button" class="primary" id="share">Αντιγραφή αποτελέσματος</button>
+          <div class="sharecol">
+            <button type="button" class="primary" id="share">Αντιγραφή αποτελέσματος</button>
+          </div>
+          <button type="button" class="primary" id="mine" hidden>Τα δικά μου αποτελέσματα</button>
           <button type="button" class="secondary" id="statsBtn2">Στατιστικά</button>
         </div>
+        <div class="sharelink" id="sharelink">
+          <label class="tick"><input type="checkbox" id="shareAns"><span>Μοιράσου τις ακριβείς απαντήσεις σου<span class="why">Η αντιγραφή βάζει τότε έναν σύνδεσμο που ανοίγει αυτή την οθόνη, για όποιον έχει ήδη παίξει τη μέρα.</span></span></label>
+          <div class="namerow" id="namerow" hidden><label for="myname">Το όνομά σου:</label><input id="myname" type="text" maxlength="24" autocomplete="nickname" placeholder="π.χ. Γιώργος"></div>
+          <div class="namerow" id="nameshow" hidden><span>ως <b id="nameval"></b> ·</span><button type="button" class="linkbtn" id="namechg">αλλαγή</button></div>
+        </div>
+        <div class="actions" id="friendwrap" hidden><button type="button" class="primary" id="friend"></button></div>
         <p class="hint" id="sharemsg" style="margin-top:10px"></p>
         <textarea id="sharetext" rows="10" readonly hidden aria-label="Αποτέλεσμα για αντιγραφή"></textarea>
         <div class="nextgame" id="nextgame">
@@ -297,17 +427,28 @@ a:hover { text-decoration-style: solid; }
     <section class="log pad">
       <p class="eyebrow">Γύροι</p>
       <ol class="rounds" id="rounds"></ol>
-      <p class="credits">Κάθε μέρα το παιχνίδι ανανεώνεται με 5 καινούργια μέρη. Το σημάδι πέφτει σε πόλεις και χωριά με 100+ κατοίκους, εκτός από κεντρικά προάστια. Δεδομένα: Wikidata, Natural Earth, geoBoundaries.</p>
+      <p class="credits">Κάθε μέρα το παιχνίδι ανανεώνεται με 5 καινούργια μέρη. Το σημάδι πέφτει σε πόλεις και χωριά με 100+ κατοίκους, εκτός από κεντρικά προάστια. Δεδομένα: Wikidata, Natural Earth, geoBoundaries, OpenStreetMap.</p>
     </section>
   </div>
 
   <section class="chart" id="chart" aria-label="Χάρτης">
     <svg class="map" id="map" preserveAspectRatio="none" role="img" aria-label="Χάρτης της Ελλάδας με ένα πράσινο σημάδι"></svg>
-    <svg class="ov" id="ov" aria-hidden="true"><g id="ovl"></g><g id="ovm"></g></svg>
+    <canvas class="dots" id="dots" aria-hidden="true"></canvas>
+    <svg class="ov" id="ov" aria-hidden="true"><g id="ovl"></g><g id="ovx"></g><g id="ovm"></g></svg>
+    <div class="pcard" id="pcard" hidden role="dialog" aria-label="Πληροφορίες για το μέρος"></div>
     <div class="zoom">
       <button type="button" id="zin" aria-label="Μεγέθυνση" title="Μεγέθυνση"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
       <button type="button" id="zout" aria-label="Σμίκρυνση" title="Σμίκρυνση"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
       <button type="button" id="zfit" aria-label="Επαναφορά χάρτη" title="Επαναφορά χάρτη"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div class="mapopts" id="mapopts" hidden>
+      <button type="button" class="mo-head" id="moHead" aria-expanded="true" aria-controls="moBody">Χάρτης <span aria-hidden="true">▾</span></button>
+      <div class="mo-body" id="moBody">
+      <div class="row"><span class="lbl">Απαντήσεις</span><div class="seg" id="optAns" role="group" aria-label="Οι απαντήσεις μου"><button type="button" data-v="0">Όχι</button><button type="button" data-v="1">Ναι</button></div></div>
+      <div class="row"><span class="lbl">Νομοί</span><div class="seg" id="optNom" role="group" aria-label="Ονόματα νομών"><button type="button" data-v="0">Όχι</button><button type="button" data-v="1">Ναι</button></div></div>
+      <div class="row"><span class="lbl">Πόλεις<button type="button" class="mo-more" id="cityMore" aria-expanded="false" aria-controls="optCity" title="Περισσότερες επιλογές"><span aria-hidden="true">▾</span></button></span><div class="seg" id="optCity" role="group" aria-label="Πόλεις με πάνω από"><button type="button" data-v="0">Όχι</button><button type="button" data-v="100000">100k</button><button type="button" data-v="50000">50k</button><button type="button" data-v="10000">10k</button><button type="button" data-v="5000">5k</button><button type="button" data-v="1000">1k</button><button type="button" data-v="500">500</button><button type="button" data-v="100">100</button></div></div>
+      <p class="mo-note" id="moNote" hidden><i></i>προάστιο: δεν μετράει ως απάντηση</p>
+      </div>
     </div>
   </section>
 </div>
@@ -316,6 +457,13 @@ a:hover { text-decoration-style: solid; }
     <div class="dlg-head"><h2 id="statsTitle">Στατιστικά</h2><button type="button" class="dlg-close" id="statsClose" aria-label="Κλείσιμο"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div id="statsBody"></div>
     <p class="note">Τα στατιστικά μένουν σε αυτή τη συσκευή και σε αυτόν τον browser. Χάνονται αν σβήσεις τα δεδομένα του browser.</p>
+  </div>
+</dialog>
+<dialog id="arch" lang="el" aria-labelledby="archTitle">
+  <div class="dlg">
+    <div class="dlg-head"><h2 id="archTitle">Αρχείο</h2><button type="button" class="dlg-close" id="archClose" aria-label="Κλείσιμο"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <ol class="days" id="archBody"></ol>
+    <p class="note">Όποια μέρα δεν έπαιξες, μπορείς να την παίξεις τώρα. Τα παιχνίδια από το αρχείο δεν μετράνε στα στατιστικά.</p>
   </div>
 </dialog>
 <div id="probe" style="position:fixed;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)"></div>
@@ -356,8 +504,8 @@ const PL = D.p.map((a, i) => {
     g, gw: g.split(' '), l, lw: l.split(' '), le, lew: le.split(' ') };
 });
 const BYQ = new Map(PL.map(p => [p.qid, p]));
-// nicknames: typing one offers the real place, e.g. "Σαλούγκα" -> Θεσσαλονίκη
-const ALIASES = [['Σαλούγκα', 17151], ['Γαύδος', 21758160]].filter(([, q]) => BYQ.has(q)).map(([name, q]) => {
+// nicknames: typing one offers the real place, e.g. "Γαύδος" -> Καστρί
+const ALIASES = [['Γαύδος', 21758160]].filter(([, q]) => BYQ.has(q)).map(([name, q]) => {
   const g = gnorm(name), l = lfold(translit(g));
   return { p: BYQ.get(q), g, gw: g.split(' '), l, lw: l.split(' ') };
 });
@@ -489,6 +637,10 @@ const store = {
 
 /* ---------- game state ---------- */
 let S = null;
+// after the game: the round whose card is shown again (0-4), or null for the results. Not saved.
+let view = null;
+// the round whose card is on show: the one just played, or the one picked after the game
+const shown = () => S.phase === 'reveal' ? S.round : S.phase === 'done' ? view : null;
 function validState(s) {
   if (!s || s.v !== SAVE_V || typeof s.day !== 'string' || !Array.isArray(s.targets) || s.targets.length !== 5 || !s.targets.every(q => BYQ.has(q))) return false;
   if (!Array.isArray(s.guesses) || !s.guesses.every(g => g && BYQ.has(g.q) && Number.isFinite(g.pts))) return false;
@@ -496,15 +648,19 @@ function validState(s) {
   const n = s.guesses.length;
   return (s.phase === 'play' && n === s.round) || (s.phase === 'reveal' && n === s.round + 1) || (s.phase === 'done' && n === 5);
 }
-const save = () => store.set('day.' + S.day, S);
+const save = () => { if (!S.shared) store.set('day.' + S.day, S); };
 const target = k => BYQ.get(S.targets[k]);
 const total = () => S.guesses.reduce((a, g) => a + g.pts, 0);
 
 function loadDay(key, animate) {
   const saved = PRACTICE ? null : store.get('day.' + key, null);
   S = validState(saved) && saved.day === key ? saved : { v: SAVE_V, day: key, targets: PRACTICE ? practiceTargets() : dailyTargets(key), guesses: [], round: 0, phase: 'play' };
+  // a past day not finished on its own day is played from the archive: it doesn't count in the statistics
+  if (!PRACTICE && key !== todayKey() && S.phase !== 'done') S.arch = true;
+  view = null;
   clearInput();
-  renderAll(); focusView(animate); save();
+  renderAll(); focusView(animate);
+  if (!S.arch || S.guesses.length) save();  // an archive day is saved once a round is played
   if (S.phase === 'play' && finePointer) inp.focus({ preventScroll: true });
 }
 function makeGuess(p) {
@@ -522,46 +678,55 @@ function nextRound() {
   if (S.round < 4) { S.round++; S.phase = 'play'; }
   else {
     S.phase = 'done';
-    S.prevBest = store.get('best', 0);
-    if (total() > S.prevBest) store.set('best', total());
+    if (!S.arch) {
+      S.prevBest = store.get('best', 0);
+      if (total() > S.prevBest) store.set('best', total());
+    }
   }
   renderAll(); focusView(true); save();
   if (S.phase === 'play' && finePointer) inp.focus({ preventScroll: true });
-  if (S.phase === 'done') $('#share').focus({ preventScroll: true });
+  if (S.phase === 'done') { setNotice(''); $('#share').focus({ preventScroll: true }); }
 }
 
 /* ---------- rendering: logbook ---------- */
 const inp = $('#guess'), list = $('#sugg'), msg = $('#msg');
 const HINT = 'Πιο κοντά = περισσότεροι βαθμοί, έως 1.000 ανά γύρο.';
 function renderAll() {
+  $('#archtag').hidden = !S.arch && !S.shared;
+  $('#archtag').textContent = S.shared ? 'Προβολή' : 'Αρχείο';
+  const you = !S.shared;  // the player's own game, or someone else's shared results
   $('#date').textContent = PRACTICE ? 'Practice · 5 τυχαία μέρη' : `#${dayNum(S.day)} · ${longFmt.format(keyDate(S.day))}`;
+  const sk = shown();
   $('#pips').innerHTML = [0, 1, 2, 3, 4].map(k => {
     const g = S.guesses[k];
+    if (g && S.phase === 'done') return `<button type="button" class="pip ${tone(g.pts)}${k === view ? ' sel' : ''}" data-k="${k}" aria-pressed="${k === view}" title="Γύρος ${k + 1}: ${g.pts} βαθμοί">${g.pts}</button>`;
     if (g) return `<span class="pip ${tone(g.pts)}" title="Γύρος ${k + 1}: ${g.pts} βαθμοί">${g.pts}</span>`;
     return `<span class="pip${k === S.round && S.phase === 'play' ? ' cur' : ''}" title="Γύρος ${k + 1}"></span>`;
   }).join('');
   $('#total').textContent = nf.format(total());
 
   $('#play').hidden = S.phase !== 'play';
-  $('#reveal').hidden = S.phase !== 'reveal';
-  $('#done').hidden = S.phase !== 'done';
+  $('#reveal').hidden = sk == null;
+  $('#done').hidden = S.phase !== 'done' || sk != null;
 
-  const t = target(S.round);
   if (S.phase === 'play') {
     $('#roundlbl').textContent = `Γύρος ${S.round + 1}/5`;
   }
-  if (S.phase === 'reveal') {
-    const g = S.guesses[S.round], gp = BYQ.get(g.q);
+  if (sk != null) {
+    const t = target(sk), g = S.guesses[sk], gp = BYQ.get(g.q);
+    $('#rlbl').textContent = S.phase === 'done' ? `Γύρος ${sk + 1}/5 · Σωστή απάντηση` : 'Σωστή απάντηση';
     $('#rplace').innerHTML = `${esc(t.name)} <span class="reg">${esc(t.reg)}</span>`;
     $('#rmeta').innerHTML = `${nf.format(t.pop)} κάτοικοι · <a href="https://www.wikidata.org/wiki/Special:GoToLinkedPage/elwiki/Q${t.qid}" target="_blank" rel="noopener">Δες το στη Βικιπαίδεια ↗</a>`;
     $('#rdist').textContent = fmtKm(g.d);
     $('#rpts').innerHTML = `<span class="tone ${tone(g.pts)}"></span>${nf.format(g.pts)}<small>/1000</small>`;
     $('#ryours').innerHTML = g.q === t.qid
-      ? '<b>Το πέτυχες ΑΚΡΙΒΩΣ!</b>'
-      : `Η απάντησή σου: <b>${esc(gp.name)}</b> <span class="reg">${esc(gp.reg)}</span>`;
+      ? (you ? '<b>Το πέτυχες ΑΚΡΙΒΩΣ!</b>' : '<b>Το πέτυχε ΑΚΡΙΒΩΣ!</b>')
+      : `${you ? 'Η απάντησή σου' : 'Η απάντηση'}: <b>${esc(gp.name)}</b> <span class="reg">${esc(gp.reg)}</span>`;
     $('#next').textContent = S.round < 4 ? 'Επόμενος γύρος' : 'Δες τα αποτελέσματα';
+    $('#next').hidden = S.phase !== 'reveal';
+    $('#back').hidden = S.phase !== 'done';
   }
-  if (S.phase === 'done') {
+  if (S.phase === 'done' && sk == null) {
     const sum = total();
     $('#dtotal').textContent = nf.format(sum);
     const perfect = S.guesses.filter(g => g.pts === 1000).length;
@@ -571,16 +736,28 @@ function renderAll() {
     const fi = S.guesses.reduce((b, g, k) => g.d > S.guesses[b].d ? k : b, 0);
     $('#dfar').innerHTML = `${fmtKm(S.guesses[fi].d)}<span class="sub">${esc(target(fi).name)}, γύρος ${fi + 1}</span>`;
     const avgD = S.guesses.reduce((a, g) => a + g.d, 0) / 5;
-    const hist = finishedGames().filter(g => g.day !== S.day);
+    const hist = you ? finishedGames().filter(g => g.day !== S.day) : [];
     const histD = hist.flatMap(g => g.guesses.map(x => x.d));
     const hAvg = histD.length ? histD.reduce((a, b) => a + b, 0) / histD.length : null;
     $('#davg').innerHTML = `${fmtKm(avgD)}<span class="sub">${hAvg == null ? 'ανά γύρο' : `ο μέσος όρος σου: ${fmtKm(hAvg)}`}</span>`;
     const prev = S.prevBest || 0;
-    $('#dbest').textContent = PRACTICE ? '' : prev > 0 && sum > prev
+    $('#dlbl').textContent = S.shared ? `Αποτελέσματα: ${S.shared} · #${dayNum(S.day)}`
+      : PRACTICE || S.day === todayKey() ? 'Το σημερινό σου αποτέλεσμα' : `Το αποτέλεσμά σου · #${dayNum(S.day)}`;
+    $('#dbest').textContent = PRACTICE ? '' : S.shared ? (S.arch ? 'Παίχτηκε από το αρχείο.' : '') : S.arch ? 'Παίχτηκε από το αρχείο: δεν μετράει στα στατιστικά.' : prev > 0 && sum > prev
       ? `Νέο ρεκόρ! Το προηγούμενο ήταν ${nf.format(prev)}.`
       : `Το ρεκόρ σου: ${nf.format(Math.max(store.get('best', 0), sum))}.`;
     $('#sharemsg').textContent = '';
     $('#sharetext').hidden = true;
+    $('#done .sharecol').hidden = !you;
+    $('#sharelink').hidden = !you || PRACTICE;
+    $('#mine').hidden = you;
+    $('#shareAns').checked = !!store.get('shareAns', false);
+    $('#myname').value = store.get('name', '');
+    renderName(false);
+    // a shared link opened before this day was played: once it is, offer the results it held
+    const f = you && pend && pend.day === S.day ? pend : null;
+    $('#friendwrap').hidden = !f;
+    if (f) $('#friend').textContent = `Δες τα αποτελέσματα: ${f.name} →`;
     tick();
   }
 
@@ -591,26 +768,40 @@ function renderAll() {
       return `<li class="todo"><span class="n">${k + 1}</span><span>${now ? 'Τρέχων γύρος' : '·'}</span><span class="p"></span></li>`;
     }
     const tk = target(k), gp = BYQ.get(g.q);
-    const sub = g.q === tk.qid ? 'Bingo!' : `έβαλες: ${esc(gp.name)} (${esc(gp.reg)}) · ${fmtKm(g.d)}`;
-    return `<li><span class="n">${k + 1}</span><span><b>${esc(tk.name)}</b> <span class="reg">${esc(tk.reg)}</span><small>${sub}</small></span><span class="p"><span class="tone ${tone(g.pts)}"></span>${g.pts}</span></li>`;
+    const sub = g.q === tk.qid ? 'Bingo!' : `${S.shared ? 'έβαλε' : 'έβαλες'}: ${esc(gp.name)} (${esc(gp.reg)}) · ${fmtKm(g.d)}`;
+    const pick = S.phase === 'done' ? ` class="pick${k === view ? ' sel' : ''}" data-k="${k}"` : '';
+    return `<li${pick}><span class="n">${k + 1}</span><span><b>${esc(tk.name)}</b> <span class="reg">${esc(tk.reg)}</span><small>${sub}</small></span><span class="p"><span class="tone ${tone(g.pts)}"></span>${g.pts}</span></li>`;
   }).join('');
-  chart.classList.toggle('pref-on', S.phase === 'done'); // prefecture borders only after all five rounds
-  renderMarks();
+  chart.classList.toggle('pref-on', S.phase === 'done'); // prefecture borders and lakes only after all five rounds
+  renderMarks(); renderExtras();
+}
+
+// counter boxes: days to a date ("χωρίς"), then days since it ("με"), in Greek time
+const BANDS = [];  // the counter boxes are gamwtonkreza2 only
+function renderBand() {
+  const [y, m, d] = todayKey().split('-').map(Number);
+  for (const [sel, when, who] of BANDS) {
+    const diff = Math.round((when - Date.UTC(y, m - 1, d)) / 864e5);
+    const n = Math.abs(diff);
+    $(sel).textContent = `${nf.format(n)} ${n === 1 ? 'μέρα' : 'μέρες'} ${diff >= 0 ? 'χωρίς' : 'με'} ${who}`;
+  }
 }
 
 // countdown to 00:00 Greek time; offers the new day's game once it starts
 function tick() {
+  renderBand();
   if (!S || S.phase !== 'done') return;
   const fresh = PRACTICE || todayKey() !== S.day;
-  $('#nextgame').hidden = fresh;
-  $('#todaywrap').hidden = !fresh;
+  $('#nextgame').hidden = fresh || !!S.shared;
+  $('#todaywrap').hidden = !fresh || !!S.shared;
+  if (!PRACTICE) $('#today').textContent = store.get('day.' + todayKey(), {}).phase === 'done' ? 'Πίσω στο σημερινό' : 'Παίξε το σημερινό παιχνίδι';
   if (!fresh) {
     const s = secondsToMidnight();
     $('#countdown').textContent = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map(v => String(v).padStart(2, '0')).join(':');
   }
 }
 setInterval(tick, 1000);
-$('#today').addEventListener('click', () => loadDay(todayKey(), true));
+$('#today').addEventListener('click', () => (PRACTICE ? loadDay(todayKey(), true) : openDay(todayKey())));
 if (PRACTICE) {
   document.title += ' · Practice';
   $('h1').insertAdjacentHTML('beforeend', ' <span class="practag">Practice</span>');
@@ -627,10 +818,10 @@ function finishedGames() {
       const k = localStorage.key(i);
       if (!k || !k.startsWith(pre)) continue;
       const g = JSON.parse(localStorage.getItem(k));
-      if (validState(g) && g.phase === 'done') games.set(g.day, g);
+      if (validState(g) && g.phase === 'done' && !g.arch) games.set(g.day, g);
     }
   } catch { /* storage unavailable */ }
-  if (S && S.phase === 'done') games.set(S.day, S);
+  if (S && S.phase === 'done' && !S.arch && !S.shared) games.set(S.day, S);
   return [...games.values()].sort((a, b) => (a.day < b.day ? 1 : -1)); // newest first
 }
 function renderStats() {
@@ -680,6 +871,116 @@ $('#statsBtn2').addEventListener('click', openStats);
 $('#statsClose').addEventListener('click', () => { const d = $('#stats'); if (d.close) d.close(); else d.removeAttribute('open'); });
 $('#stats').addEventListener('click', e => { if (e.target.id === 'stats' && e.target.close) e.target.close(); });
 
+/* ---------- archive: every day from #1 on, by its number in the address (.../#3) ----------
+   A past day you didn't play can be played now (marked "Αρχείο", left out of the statistics);
+   one you played shows its results. Days to come never open. */
+const archShortFmt = new Intl.DateTimeFormat('el-GR', { timeZone: ATH, weekday: 'short', day: 'numeric', month: 'short' });
+const keyOfNum = n => dayShift(new Date(LAUNCH_DAY).toISOString().slice(0, 10), n - 1);
+function renderArch() {
+  const today = todayKey(), last = dayNum(today);
+  const rows = [];
+  for (let n = last; n >= 1; n--) {
+    const key = keyOfNum(n), g = store.get('day.' + key, null);
+    const ok = validState(g) && g.day === key;
+    const sum = ok ? g.guesses.reduce((a, x) => a + x.pts, 0) : 0;
+    const label = `<span><span class="dn">#${n}</span><span class="pd"><span class="dl">${esc(longFmt.format(keyDate(key)))}</span><span class="ds">${esc(archShortFmt.format(keyDate(key)))}</span>${n === last ? ' <span class="today">(Σήμερα)</span>' : ''}</span>${ok && g.arch && g.phase === 'done' ? '<span class="atag">αρχείο</span>' : ''}</span>`;
+    let right;
+    if (ok && g.phase === 'done') right = `<span class="sq">${g.guesses.map(x => `<i class="${tone(x.pts)}"></i>`).join('')}</span><span class="pt">${nf.format(sum)}</span>`;
+    else if (ok && g.guesses.length) right = `<span class="muted">${g.guesses.length}/5 γύροι</span><span class="go">Συνέχεια →</span>`;
+    else right = `<span class="muted">Δεν το έπαιξες</span><span class="go">Παίξε →</span>`;
+    rows.push(`<li${S && S.day === key ? ' class="cur"' : ''}><button type="button" data-day="${key}">${label}${right}</button></li>`);
+  }
+  $('#archBody').innerHTML = rows.join('');
+}
+const closeDlg = d => { if (d.close) d.close(); else d.removeAttribute('open'); };
+$('#archBtn').addEventListener('click', () => {
+  renderArch();
+  const d = $('#arch');
+  if (typeof d.showModal === 'function') d.showModal(); else d.setAttribute('open', '');
+});
+$('#archClose').addEventListener('click', () => closeDlg($('#arch')));
+$('#arch').addEventListener('click', e => {
+  if (e.target.id === 'arch') return closeDlg(e.target);
+  const b = e.target.closest('button[data-day]');
+  if (b) { closeDlg($('#arch')); openDay(b.dataset.day); }
+});
+if (PRACTICE) $('#archBtn').hidden = true;
+const SITE = 'https://diomidism.github.io/pinpoint-greece/';
+// a shared link: #<day number>[a]-<the five answers' qids in base 36, dot-separated>-<name>
+// ("a": played from the archive). The places and the points come from the day itself.
+function shareLink() {
+  return SITE + '#' + dayNum(S.day) + (S.arch ? 'a' : '') + '-' + S.guesses.map(g => g.q.toString(36)).join('.') + '-' + encodeURIComponent(store.get('name', '').trim());
+}
+function parseShare(h) {
+  const m = /^#(\d{1,5})(a?)-([0-9a-z]{1,8}(?:\.[0-9a-z]{1,8}){4})-(.*)$/.exec(h);
+  if (!m) return null;
+  const n = +m[1], qs = m[3].split('.').map(x => parseInt(x, 36));
+  if (n < 1 || n > dayNum(todayKey()) || !qs.every(q => BYQ.has(q))) return null;
+  let name = '';
+  try { name = decodeURIComponent(m[4]); } catch { name = m[4]; }
+  name = name.replace(/\s+/g, ' ').trim().slice(0, 24) || 'Φίλος';
+  return { n, day: keyOfNum(n), arch: !!m[2], qs, name, hash: h };
+}
+// the results a link held, rebuilt from the day: shown read-only, never saved, never counted
+function sharedState(L) {
+  const targets = dailyTargets(L.day);
+  const guesses = L.qs.map((q, k) => {
+    const t = BYQ.get(targets[k]), exact = q === t.qid, d = exact ? 0 : km(BYQ.get(q), t);
+    return { q, d: Math.round(d * 100) / 100, pts: exact ? 1000 : points(d) };
+  });
+  return { v: SAVE_V, day: L.day, targets, guesses, round: 4, phase: 'done', arch: L.arch, shared: L.name };
+}
+// a link opened before playing its day: kept for this tab, offered once the day is finished
+let pend = (() => { try { return JSON.parse(sessionStorage.getItem('pinpointgreece.pend') || 'null'); } catch { return null; } })();
+const setPend = v => { pend = v; try { v ? sessionStorage.setItem('pinpointgreece.pend', JSON.stringify(v)) : sessionStorage.removeItem('pinpointgreece.pend'); } catch { /* storage unavailable */ } };
+const setNotice = t => { $('#notice').textContent = t || ''; $('#notice').hidden = !t; };
+const plainUrl = () => location.pathname + location.search;
+// open a day and put its number in the address (today: the plain address)
+function openDay(key) {
+  const want = key === todayKey() ? '' : '#' + dayNum(key);
+  if (location.hash !== want) history.pushState(null, '', want || plainUrl());
+  setNotice('');
+  loadDay(key, true);
+  here = location.hash;
+}
+// read the day from the address: #N, from #1 to today
+// the address the page last settled on: a change to it (typed, or a link) opens what it names
+let here = null;
+function route(animate) { routeTo(animate); here = location.hash; }
+function routeTo(animate) {
+  setNotice('');
+  const L = PRACTICE ? null : parseShare(location.hash);
+  if (L) {
+    const mine = store.get('day.' + L.day, null);
+    if (validState(mine) && mine.day === L.day && mine.phase === 'done') {
+      if (pend && pend.day === L.day) setPend(null);
+      S = sharedState(L); view = null; clearInput();
+      renderAll(); focusView(animate);
+      return;
+    }
+    // not played here yet: play the day first (today's game, or the day from the archive)
+    setPend(L);
+    history.replaceState(null, '', L.day === todayKey() ? plainUrl() : '#' + L.n);
+    loadDay(L.day, animate);
+    return setNotice(`Αυτός ο σύνδεσμος έχει τα αποτελέσματα: ${L.name} για το #${L.n}. Δεν έχεις παίξει αυτή τη μέρα: παίξε πρώτα και μετά μπορείς να τα δεις.`);
+  }
+  const m = /^#(\d{1,5})(a?-.*)?$/.exec(location.hash);
+  if (PRACTICE || !m) {
+    if (location.hash) history.replaceState(null, '', plainUrl());
+    return loadDay(todayKey(), animate);
+  }
+  const n = +m[1], last = dayNum(todayKey());
+  if (n < 1 || n > last || m[2]) {
+    history.replaceState(null, '', plainUrl());
+    loadDay(todayKey(), animate);
+    return setNotice(n >= 1 && n <= last ? 'Αυτός ο σύνδεσμος δεν άνοιξε: μάλλον κόπηκε στην αντιγραφή. Αυτό είναι το σημερινό παιχνίδι.' : n > last ? `Η μέρα #${n} δεν έχει έρθει ακόμα. Αυτό είναι το σημερινό παιχνίδι.` : `Δεν υπάρχει μέρα #${n}. Το πρώτο παιχνίδι ήταν το #1.`);
+  }
+  if (n === last) history.replaceState(null, '', plainUrl());
+  loadDay(keyOfNum(n), animate);
+}
+addEventListener('popstate', () => route(true));
+addEventListener('hashchange', () => { if (location.hash !== here) route(true); });
+
 /* ---------- suggestions ---------- */
 let sugg = [], act = -1, hideT = 0;
 function renderSugg() {
@@ -721,8 +1022,24 @@ $('#play').addEventListener('submit', e => {
   inp.focus();
 });
 $('#next').addEventListener('click', nextRound);
+// after the game: open a round's card again (the pips at the top, or the rounds list), or go back
+function showRound(k) {
+  if (S.phase !== 'done') return;
+  view = k === view ? null : k;
+  renderAll(); focusView(true);
+  if (view != null) $('#back').focus({ preventScroll: true });
+}
+$('#pips').addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) showRound(+b.dataset.k); });
+$('#rounds').addEventListener('click', e => { const li = e.target.closest('li[data-k]'); if (li && !e.target.closest('a')) showRound(+li.dataset.k); });
+$('#back').addEventListener('click', () => { view = null; renderAll(); focusView(true); $('#share').focus({ preventScroll: true }); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && view != null && !$('#stats').open && !$('#arch').open) { view = null; renderAll(); focusView(true); } });
 
 function copyResult(done = 'Αντιγράφηκε!') {
+  if ($('#shareAns').checked && !PRACTICE && !store.get('name', '').trim()) {
+    $('#sharemsg').textContent = 'Γράψε πρώτα το όνομά σου, για να ξέρουν ποιανού είναι τα αποτελέσματα.';
+    renderName(true); $('#myname').focus();
+    return;
+  }
   const sq = { good: '🟩', mid: '🟨', bad: '🟥' };
   const sum = total();
   // one line per round: colour, distance (🎯 for the exact place), points
@@ -730,12 +1047,12 @@ function copyResult(done = 'Αντιγράφηκε!') {
   const avgD = S.guesses.reduce((a, g) => a + g.d, 0) / S.guesses.length;
   const p = parts(shareDateFmt, keyDate(S.day));
   const text = [
-    `Pinpoint Greece (gtk2) ${PRACTICE ? '· practice' : `#${dayNum(S.day)} · ${+p.day}/${+p.month}/${p.year}`} · ${nf.format(sum)}/5000`,
+    `Pinpoint Greece (gtk2) ${PRACTICE ? '· practice' : `#${dayNum(S.day)} · ${+p.day}/${+p.month}/${p.year}${S.arch ? ' · αρχείο' : ''}`} · ${nf.format(sum)}/5000`,
     '',
     ...rows,
     `      Μέση: ${fmtKm(avgD)}`,
     '',
-    'https://diomidism.github.io/pinpoint-greece/',
+    $('#shareAns').checked && !PRACTICE ? shareLink() : SITE,
   ].join('\n');
   const fallback = () => {
     const ta = $('#sharetext'); ta.hidden = false; ta.value = text; ta.focus(); ta.select();
@@ -747,15 +1064,38 @@ function copyResult(done = 'Αντιγράφηκε!') {
   } catch { fallback(); }
 }
 $('#share').addEventListener('click', () => copyResult());
+// the name: asked for once, then shown as "ως Γιώργος · αλλαγή"
+function renderName(editing) {
+  const name = store.get('name', '').trim(), on = $('#shareAns').checked;
+  $('#namerow').hidden = !on || (!!name && !editing);
+  $('#nameshow').hidden = !on || !name || editing;
+  $('#nameval').textContent = name;
+}
+const nameDone = () => { if (store.get('name', '').trim()) renderName(false); };
+$('#myname').addEventListener('blur', nameDone);
+$('#myname').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); nameDone(); $('#share').focus({ preventScroll: true }); } });
+$('#namechg').addEventListener('click', () => { renderName(true); $('#myname').focus(); $('#myname').select(); });
+$('#shareAns').addEventListener('change', e => {
+  store.set('shareAns', e.target.checked);
+  renderName(false);
+  $('#sharemsg').textContent = '';
+  if (e.target.checked && !store.get('name', '').trim()) $('#myname').focus();
+});
+$('#myname').addEventListener('input', e => store.set('name', e.target.value.replace(/\s+/g, ' ').trim().slice(0, 24)));
+$('#mine').addEventListener('click', () => openDay(S.day));
+$('#friend').addEventListener('click', () => { if (pend) { history.pushState(null, '', pend.hash); route(true); } });
 
 /* ---------- map ---------- */
 const chart = $('#chart'), map = $('#map'), ovl = $('#ovl'), ovm = $('#ovm');
 map.innerHTML = `<defs><path id="gr" vector-effect="non-scaling-stroke" d="${D.g}"/><path id="nb" vector-effect="non-scaling-stroke" d="${D.n}"/><clipPath id="landclip"><use href="#gr"/></clipPath></defs>
-<use href="#nb" class="neigh"/><use href="#gr" class="land"/>
-<path class="pref" clip-path="url(#landclip)" vector-effect="non-scaling-stroke" d="${D.b}"/>`;
+<use href="#nb" class="neigh"/><use href="#gr" class="land"/><path class="lake" vector-effect="non-scaling-stroke" d="${D.k || ''}"/>
+<path class="pref" clip-path="url(#landclip)" vector-effect="non-scaling-stroke" d="${D.b}"/>
+<path class="muni" clip-path="url(#landclip)" vector-effect="non-scaling-stroke" d="${D.t || ''}"/>`;
 
 const GR_BOX = [...proj(19.35, 41.78), ...proj(29.65, 34.8)];
-const GR_PLAY = [...proj(19.35, 41.78), ...proj(28.35, 34.8)]; // all of Greece but Kastellorizo (shown when the dot is there)
+const GR_PLAY = [...proj(19.35, 41.78), ...proj(28.35, 34.8)]; // all of Greece but Kastellorizo
+// show Kastellorizo too, unless that makes the map more than 6% smaller (it does on phones held upright)
+const playBox = pad => fit(GR_BOX, pad).s <= fit(GR_PLAY, pad).s * 1.06 ? GR_BOX : GR_PLAY;
 const V = { cx: MW / 2, cy: MH / 2, s: 1 };
 let PW = 0, PH = 0, insetL = 0, padB = 0, fitBoxNow = GR_PLAY, fitPad = 18;
 
@@ -763,7 +1103,10 @@ function measure() {
   const r = chart.getBoundingClientRect();
   PW = r.width; PH = r.height;
   insetL = r.left <= 1 ? parseFloat(getComputedStyle($('#probe')).paddingLeft) || 0 : 0;
-  padB = 0;
+  // keep dots out from under the counter boxes when they sit over the map
+  const a = $('#bands')?.getBoundingClientRect();  // (Pinpoint Greece has none)
+  const overlaps = !!a && Math.min(a.right, r.right) > Math.max(a.left, r.left) && Math.min(a.bottom, r.bottom) > Math.max(a.top, r.top);
+  padB = overlaps ? Math.max(0, r.bottom - a.top + 8) : 0;
 }
 function fit(box, pad) {
   const [x0, y0, x1, y1] = box;
@@ -773,7 +1116,7 @@ function fit(box, pad) {
 }
 function clampV() {
   const sMax = fit(GR_BOX, 0).s * 1.6;
-  V.s = Math.min(sMax, Math.max(0.03, V.s));
+  V.s = Math.min(sMax, Math.max(0.015, V.s));  // closest: 15 m per pixel, enough to part the names of crowded suburbs
   V.cx = Math.min(MW, Math.max(0, V.cx));
   V.cy = Math.min(MH, Math.max(0, V.cy));
 }
@@ -781,12 +1124,16 @@ const vx = () => V.cx - PW * V.s / 2, vy = () => V.cy - PH * V.s / 2;
 const toScreen = (x, y) => [(x - vx()) / V.s, (y - vy()) / V.s];
 const toMap = (px, py) => [vx() + px * V.s, vy() + py * V.s];
 
-let raf = 0;
+let raf = 0, landDetail = false;
 function draw() {
   raf = 0;
   if (!PW || !PH) return;
   map.setAttribute('viewBox', `${vx().toFixed(2)} ${vy().toFixed(2)} ${(PW * V.s).toFixed(2)} ${(PH * V.s).toFixed(2)}`);
-  drawScale(); placeMarks();
+  // the detailed coast (Thermaic Gulf, from OpenStreetMap) only once zoomed in 2.5x or more:
+  // it has ~2.5x the points, and zoomed out its detail is far below a pixel
+  const detail = !!D.gd && V.s < fit(GR_BOX, 0).s / 2.5;
+  if (detail !== landDetail) { landDetail = detail; $('#gr').setAttribute('d', detail ? D.gd : D.g); }
+  drawScale(); placeMarks(); placeExtras(); placeCard();
 }
 const schedule = () => { if (!raf) raf = requestAnimationFrame(draw); };
 
@@ -797,14 +1144,14 @@ function drawScale() {
   ovl.innerHTML = `<path class="sb" d="M${x1.toFixed(1)},${y - 6}V${y}H${x2.toFixed(1)}V${y - 6}"/><text class="gl" x="${x1.toFixed(1)}" y="${y - 9}">${nice} χλμ</text>`;
 }
 
-const mk = (p, inner, cls) => `<g class="${cls}" data-x="${p.x}" data-y="${p.y}">${inner}</g>`;
+const mk = (p, inner, cls) => `<g class="${cls}" data-x="${p.x}" data-y="${p.y}"${p.qid ? ` data-q="${p.qid}"` : ''}>${inner}</g>`;
 const ln = (a, b) => `<line class="link" data-x1="${a.x}" data-y1="${a.y}" data-x2="${b.x}" data-y2="${b.y}"/>`;
 function renderMarks() {
   let h = '';
   if (S.phase === 'play') {
     h = mk(target(S.round), '<circle class="pulse" r="7"/><circle class="dot" r="7"/>', 'tgt');
-  } else if (S.phase === 'reveal') {
-    const t = target(S.round), g = S.guesses[S.round], gp = BYQ.get(g.q);
+  } else if (shown() != null) {
+    const k = shown(), t = target(k), g = S.guesses[k], gp = BYQ.get(g.q);
     if (g.q !== t.qid) {
       const above = gp.y < t.y;
       h += ln(t, gp);
@@ -815,7 +1162,7 @@ function renderMarks() {
       h += mk(t, `<circle class="dot" r="7"/><text class="lab" y="-14">${esc(t.name)}</text>`, 'tgt');
     }
   } else {
-    S.guesses.forEach((g, k) => {
+    if (OPT.ans) S.guesses.forEach((g, k) => {  // the player's answers, unless switched off on the map
       const t = target(k), gp = BYQ.get(g.q);
       if (g.q !== t.qid) h += ln(t, gp) + mk(gp, '<circle r="4"/>', 'gss sm');
     });
@@ -823,6 +1170,7 @@ function renderMarks() {
   }
   ovm.innerHTML = h;
   placeMarks();
+  if (card) closeCard();  // a new screen: the card goes
 }
 function placeMarks() {
   for (const el of ovm.children) {
@@ -836,6 +1184,346 @@ function placeMarks() {
     }
   }
 }
+
+/* ---------- after the game: prefecture names with their capitals, and towns by population ---------- */
+const OPT_KEY = 'pinpointgreece.mapopts';
+const OPT = (() => { try { return { ans: true, nom: false, city: 0, ...JSON.parse(localStorage.getItem(OPT_KEY) || '{}') }; } catch { return { ans: true, nom: false, city: 0 }; } })();
+const saveOpt = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPT)); } catch { /* storage unavailable */ } };
+const ovx = $('#ovx');
+const upper = s => s.normalize('NFD').replace(/\u0301/g, '').normalize('NFC').toLocaleUpperCase('el');
+const STAR = (() => {
+  let d = '';
+  for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.4 : 5.6, a = Math.PI / 5 * i - Math.PI / 2; d += (i ? 'L' : 'M') + (r * Math.cos(a)).toFixed(2) + ',' + (r * Math.sin(a)).toFixed(2); }
+  return d + 'Z';
+})();
+// towns of 1,000+ people, with the suburbs (not answers, drawn apart), biggest first
+// the box of every drawn piece of land, [x0, y0, x1, y1] in map km
+const LAND_BOXES = D.g.split('M').filter(Boolean).map(r => {
+  const v = r.replace('Z', '').split('L').map(q => q.split(',').map(Number));
+  return [Math.min(...v.map(q => q[0])), Math.min(...v.map(q => q[1])), Math.max(...v.map(q => q[0])), Math.max(...v.map(q => q[1]))];
+}).filter(b => (b[2] - b[0]) * (b[3] - b[1]) < 4000);  // islands only, not the mainland
+// island names shown with the prefectures, in brackets: the 50 biggest islands by area, down to Anafi,
+// except those a prefecture label already names (Euboea, Lesbos, Chios, Samos, Kefalonia, Corfu, Zakynthos,
+// Lefkada). The Cyclades and Dodecanese names sit out at sea, so Naxos and Rhodes get their own names too.
+// The rough positions are snapped to the island as drawn. Size rank 26-50 (from Ithaca on): smaller type.
+const ISLANDS = [
+  // 1-25
+  ['Κρήτη', 24.95, 35.6], ['Ρόδος', 28.0, 36.2], ['Λήμνος', 25.23, 39.92], ['Νάξος', 25.45, 37.05], ['Θάσος', 24.7, 40.68],
+  ['Άνδρος', 24.85, 37.85], ['Κάρπαθος', 27.15, 35.6], ['Κως', 27.1, 36.82], ['Κύθηρα', 22.98, 36.25], ['Ικαρία', 26.15, 37.6],
+  ['Σκύρος', 24.55, 38.85], ['Πάρος', 25.15, 37.06], ['Τήνος', 25.15, 37.6], ['Σαμοθράκη', 25.55, 40.47], ['Μήλος', 24.42, 36.7],
+  ['Κέα', 24.33, 37.62], ['Αμοργός', 25.85, 36.84],
+  // 26-50
+  ['Ιθάκη', 20.68, 38.38, 1], ['Κάλυμνος', 26.97, 36.98, 1], ['Ίος', 25.3, 36.73, 1], ['Κύθνος', 24.43, 37.4, 1],
+  ['Αστυπάλαια', 26.35, 36.57, 1], ['Σκόπελος', 23.7, 39.12, 1], ['Σαλαμίνα', 23.47, 37.94, 1], ['Αίγινα', 23.5, 37.73, 1], ['Μύκονος', 25.36, 37.45, 1],
+  ['Σύρος', 24.92, 37.44, 1], ['Σαντορίνη', 25.43, 36.41, 1], ['Σέριφος', 24.48, 37.15, 1], ['Σίφνος', 24.68, 36.98, 1],
+  ['Κάσος', 26.93, 35.38, 1], ['Τήλος', 27.38, 36.43, 1], ['Αλόννησος', 23.87, 39.16, 1], ['Σύμη', 27.83, 36.6, 1],
+  ['Λέρος', 26.84, 37.15, 1], ['Ύδρα', 23.46, 37.33, 1], ['Σκιάθος', 23.47, 39.16, 1], ['Άγιος Ευστράτιος', 24.99, 39.53, 1],
+  ['Νίσυρος', 27.17, 36.59, 1], ['Σίκινος', 25.12, 36.68, 1], ['Ψαρά', 25.56, 38.58, 1], ['Ανάφη', 25.77, 36.36, 1],
+].map(([name, lon, lat, small]) => {
+  // snap to the middle of the island as drawn: the drawn coastline nearest to the rough position.
+  // Crete keeps its rough spot, out at sea to the north, since its four prefectures sit on it.
+  const [x, y] = proj(lon, lat);
+  if (name === 'Κρήτη') return { name, x, y, small };
+  let best = null, bd = Infinity;
+  for (const r of LAND_BOXES) {
+    const dx = Math.max(r[0] - x, 0, x - r[2]), dy = Math.max(r[1] - y, 0, y - r[3]), d = Math.hypot(dx, dy);
+    if (d < bd || (d === bd && best && (r[2] - r[0]) * (r[3] - r[1]) < (best[2] - best[0]) * (best[3] - best[1]))) { bd = d; best = r; }
+  }
+  return best && bd < 12 ? { name, small, x: (best[0] + best[2]) / 2, y: (best[1] + best[3]) / 2, sz: Math.sqrt((best[2] - best[0]) * (best[3] - best[1])) } : { name, x, y, small };
+});
+// when town names appear: a town of TOWN_NAME_POP people is named from TOWN_NAME_S km per pixel down
+// (about the whole country on a computer); smaller towns need more zoom, bigger ones less.
+// 50,000 -> 1.0, 10,000 -> 0.42, 5,000 -> 0.29, 1,000 -> 0.12 km per pixel
+const TOWN_NAME_POP = 50000, TOWN_NAME_S = 1.0, TOWN_NAME_K = 0.54;
+const TOWNS = [...PL.filter(p => p.pop >= 100),
+  ...(D.s || []).map(([name, lon, lat, pop]) => { const [x, y] = proj(lon, lat); return { name, x, y, lon, lat, pop, sub: true }; })]
+  .sort((a, b) => b.pop - a.pop);
+// the dots by size class: [radius, opacity], bigger towns stronger; fainter and smaller when zoomed out.
+// Classes: 0 = 100-499, 1 = 500-999, 2 = 1k-5k, 3 = 5k-10k, 4 = 10k-50k, 5 = 50k+
+const DOT = {
+  far: [[.9, .3], [1.15, .38], [1.4, .45], [1.9, .6], [2.5, .78], [3.3, 1]],        // the whole country
+  near: [[1.5, .52], [1.85, .6], [2.2, .7], [3, .82], [3.8, .92], [4.8, 1]],       // zoomed in ~2-6x
+  close: [[2.1, .75], [2.4, .8], [2.7, .85], [3.4, .9], [4.2, .95], [5.2, 1]],    // zoomed in more: small places clearly visible too
+};
+// places under 1,000 people show only once zoomed in: 500-999 as soon as you start zooming, 100-499 from the first zoom step (+).
+// The share of the whole country's scale below which each class appears (classes 2-5 always show).
+const TIER_FROM = [0.7, 0.85];
+// the fonts of the names, for measuring them without asking the page: [style, size px, letter spacing em]
+const FONTS = {
+  near: { nm: ['700', 10, .16], isl: ['italic 500', 10, .03], islsm: ['italic 500', 8.5, .03], cap: ['700', 11, 0], cty: ['500', 11, 0], cty0: ['400', 9.5, 0] },
+  far: { nm: ['700', 8, .14], isl: ['italic 500', 8.5, .03], islsm: ['italic 500', 7, .03], cap: ['600', 9, 0], cty: ['400', 9, 0], cty0: ['400', 7.5, 0] },
+};
+const css = getComputedStyle(document.documentElement);
+const COL = { fg: css.getPropertyValue('--foreground').trim(), card: css.getPropertyValue('--card').trim(), sub: css.getPropertyValue('--suburb').trim() };
+const FAMILY = css.getPropertyValue('--body').trim();
+const mctx = document.createElement('canvas').getContext('2d');
+const STAR_PATH = new Path2D(STAR);
+let XI = [], HITS = [];  // what to show after the game, in order of priority
+function renderExtras() {
+  const on = !!S && S.phase === 'done';
+  $('#mapopts').hidden = !on;
+  const open = OPT.open ?? PW >= 600;  // open on computers, folded on phones until tapped
+  $('#mapopts').classList.toggle('closed', !open);
+  $('#moHead').setAttribute('aria-expanded', String(open));
+  for (const b of $('#optAns').children) b.setAttribute('aria-pressed', String((b.dataset.v === '1') === OPT.ans));
+  for (const b of $('#optNom').children) b.setAttribute('aria-pressed', String((b.dataset.v === '1') === OPT.nom));
+  for (const b of $('#optCity').children) b.setAttribute('aria-pressed', String(+b.dataset.v === OPT.city));
+  const more = !!OPT.cityMore;  // the second row of the towns choice, unfolded
+  $('#optCity').classList.toggle('more', more);
+  $('#mapopts').classList.toggle('lite', !more);
+  $('#cityMore').setAttribute('aria-expanded', String(more));
+  $('#cityMore').classList.toggle('hidsel', !more && [5000, 1000, 500, 100].includes(OPT.city));
+  // order = priority when names would overlap: prefectures, islands, capitals, then towns from the biggest down
+  const items = [];
+  const caps = new Set();
+  // places where a game mark already sits (the five targets, and the answers when shown): no dot, name only
+  const marked = new Set(!S ? [] : on && view != null ? [S.targets[view], S.guesses[view].q]
+    : [...S.targets, ...(OPT.ans ? S.guesses.map(g => g.q) : [])]);
+  // a round's card shows the names of its two places by their marks: no second name for them
+  const named = on && view != null ? marked : new Set();
+  if (on && OPT.nom) {
+    for (const [name, x, y] of D.m || []) items.push({ kind: 'nm', x, y, text: upper(name) });
+    for (const i of ISLANDS) items.push({ kind: 'isl', x: i.x, y: i.y, sz: i.sz, small: !!i.small, text: `(${i.name})` });
+    for (const [, , , q] of D.m || []) {
+      const c = BYQ.get(q);
+      if (c) caps.add(q);
+      if (c && !named.has(q)) { items.push({ kind: 'cap', x: c.x, y: c.y, text: c.name, onmark: marked.has(q), p: c }); }
+    }
+  }
+  if (on && OPT.city) {
+    for (const t of TOWNS) {
+      if (t.pop < OPT.city) break;
+      if (t.sub || !(caps.has(t.qid) || named.has(t.qid))) items.push({ kind: 'cty', x: t.x, y: t.y, text: t.name, pop: t.pop, sub: !!t.sub, p: t,
+        onmark: !t.sub && marked.has(t.qid), tier: t.pop >= 50000 ? 5 : t.pop >= 10000 ? 4 : t.pop >= 5000 ? 3 : t.pop >= 1000 ? 2 : t.pop >= 500 ? 1 : 0 });
+    }
+  }
+  $('#moNote').hidden = !(on && OPT.city && TOWNS.some(t => t.sub && t.pop >= OPT.city));
+  XI = items;
+  measureUi();
+  placeExtras();
+}
+// once the web font has arrived, measure the names again with it
+document.fonts?.ready.then(() => { for (const it of XI) it.w = null; schedule(); });
+// the options box and the zoom buttons, in map-area pixels (names stay clear of them)
+let uiBoxes = [];
+function measureUi() {
+  const c = chart.getBoundingClientRect();
+  uiBoxes = ['#mapopts', '.zoom'].map(s => $(s)).filter(el => !el.hidden).map(el => {
+    const r = el.getBoundingClientRect();
+    return [r.left - c.left - 4, r.top - c.top - 4, r.right - c.left + 4, r.bottom - c.top + 4];
+  });
+}
+// place the names in order of priority, hiding any that would cover the game's marks, a capital's star,
+// a bigger town's dot or a name already placed. Town names try the right, left, top and bottom of their
+// dot, first where they cover no dot at all (so a bigger town's name leaves room for a smaller neighbour),
+// then anywhere free. Prefecture names try the middle, then a little above or below.
+function placeExtras() {
+  const cv = $('#dots'), dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(PW * dpr) || cv.height !== Math.round(PH * dpr)) { cv.width = Math.round(PW * dpr); cv.height = Math.round(PH * dpr); }
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, PW, PH);
+  if (!XI.length) { if (ovx.firstChild) ovx.innerHTML = ''; HITS = []; return; }
+  // zoomed out (less than ~2x the whole country): the smaller, fainter look
+  const whole = fit(GR_BOX, 0).s;
+  const lv = V.s > whole / 2.2 ? 'far' : V.s > whole / 6 ? 'near' : 'close', far = lv === 'far';
+  const fl = far ? 'far' : 'near';  // the names have two looks, the dots three
+  ovx.classList.toggle('far', far);
+  const taken = [...uiBoxes];  // names stay clear of the options box, the zoom buttons and the game's marks
+  for (const el of ovm.children) {
+    if (el.tagName !== 'g') continue;
+    const [px, py] = toScreen(+el.dataset.x, +el.dataset.y);
+    taken.push([px - 12, py - 12, px + 12, py + 12]);
+  }
+  for (const it of XI) {
+    [it.px, it.py] = toScreen(it.x, it.y);
+    // a small place not shown yet at this zoom: no dot, no name (a game mark on it still shows its name)
+    it.off = it.kind === 'cty' && it.tier < 2 && !it.onmark && V.s > whole * TIER_FROM[it.tier];
+    if (it.kind === 'cty') it.r = DOT[lv][it.tier][0] + 1;
+    if (it.kind === 'cap' && !it.onmark) { const r = far ? 3.6 : 5; taken.push([it.px - r, it.py - r, it.px + r, it.py + r]); }
+  }
+  const onScreen = it => !it.off && it.px > -80 && it.py > -20 && it.px < PW + 80 && it.py < PH + 20;
+  // every town's dot on screen, in 16 px cells, so names can stay off them
+  const dots = new Map(), cell = 16;
+  for (const it of XI) {
+    if (it.kind !== 'cty' || it.onmark || it.off || it.px < -20 || it.py < -20 || it.px > PW + 20 || it.py > PH + 20) continue;
+    const k = Math.floor(it.px / cell) + ',' + Math.floor(it.py / cell);
+    if (!dots.has(k)) dots.set(k, []);
+    dots.get(k).push(it);
+  }
+  const onDot = (b, self) => {
+    for (let i = Math.floor((b[0] - 3) / cell); i <= Math.floor((b[2] + 3) / cell); i++)
+      for (let j = Math.floor((b[1] - 3) / cell); j <= Math.floor((b[3] + 3) / cell); j++)
+        for (const d of dots.get(i + ',' + j) || [])
+          if (d !== self && d.px + d.r > b[0] && d.px - d.r < b[2] && d.py + d.r > b[1] && d.py - d.r < b[3]) return true;
+    return false;
+  };
+  const free = b => b[0] >= 2 && b[1] >= 2 && b[2] <= PW - 2 && b[3] <= PH - 2 && !taken.some(t => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
+  // which names may show at this zoom
+  const named = it =>
+    // an island's name: once the island is big enough on screen (~24 px across), whatever the length of its
+    // name, so bigger islands always get their names first (Crete's sits out at sea)
+    !(it.kind === 'isl' && it.sz && it.sz / V.s < 24) &&
+    // a town's name (its dot always shows): once zoomed in enough for its size, the smaller the closer
+    !(it.kind === 'cty' && !it.onmark && V.s > TOWN_NAME_S * (it.pop / TOWN_NAME_POP) ** TOWN_NAME_K);
+  const width = it => {
+    it.w = it.w || {};
+    if (it.w[lv] == null) {
+      const [style, size, ls] = FONTS[fl][it.kind === 'isl' && it.small ? 'islsm' : it.kind === 'cty' && it.tier < 2 ? 'cty0' : it.kind];
+      mctx.font = `${style} ${size}px ${FAMILY}`;
+      it.w[lv] = mctx.measureText(it.text).width + ls * size * it.text.length;
+    }
+    return it.w[lv];
+  };
+  const spotsFor = it => {
+    if (!named(it)) return [];
+    const { px, py, kind } = it, w = width(it);
+    if (kind === 'nm' || kind === 'isl') return (kind === 'isl' ? [0] : far ? [0, -10, 10] : [0, -12, 12]).map(dy =>
+      [[px - w / 2 - 2, py + dy - (far ? 5 : 7), px + w / 2 + 2, py + dy + (far ? 5 : 7)], 0, dy, 'middle']);
+    // gap from the dot or star; past the game's own mark when one sits there
+    const g = it.onmark ? 14 : kind === 'cap' ? (far ? 6.5 : 8) : DOT[lv][it.tier][0] + (far ? 3 : 3.5), hh = far ? 6 : 7;
+    const up = g + hh - 2, d = up - 3;
+    return [  // [box, x, y, anchor]: right, left, above, below, then the four corners
+      [[px + g - 1, py - hh, px + g + w + 2, py + hh], g, 0, 'start'],
+      [[px - g - w - 2, py - hh, px - g + 1, py + hh], -g, 0, 'end'],
+      [[px - w / 2 - 2, py - up - hh, px + w / 2 + 2, py - up + hh], 0, -up, 'middle'],
+      [[px - w / 2 - 2, py + up - hh, px + w / 2 + 2, py + up + hh], 0, up, 'middle'],
+      [[px + 2, py - d - hh, px + 4 + w, py - d + hh], 3, -d, 'start'],
+      [[px + 2, py + d - hh, px + 4 + w, py + d + hh], 3, d, 'start'],
+      [[px - 4 - w, py - d - hh, px - 2, py - d + hh], -3, -d, 'end'],
+      [[px - 4 - w, py + d - hh, px - 2, py + d + hh], -3, d, 'end'],
+    ];
+  };
+  const shown = new Map();
+  const put = (it, pick) => { taken.push(pick[0]); shown.set(it, pick); };
+  // pass 1, biggest first: prefecture and island names anywhere free, town names only where they cover no dot
+  for (const it of XI) {
+    if (!onScreen(it)) continue;
+    const pick = spotsFor(it).find(s => free(s[0]) && (it.kind === 'nm' || it.kind === 'isl' || !onDot(s[0], it)));
+    if (pick) put(it, pick);
+  }
+  // pass 2: names still missing may cover the dot of a town whose own name is not shown
+  for (const it of XI) if (it.kind === 'cty' && shown.has(it)) taken.push([it.px - it.r, it.py - it.r, it.px + it.r, it.py + it.r]);
+  for (const it of XI) {
+    if (it.kind === 'nm' || it.kind === 'isl' || shown.has(it) || !onScreen(it)) continue;
+    const pick = spotsFor(it).find(s => free(s[0]));
+    if (pick) put(it, pick);
+  }
+  // the dots and stars, on the canvas: smallest first, so bigger towns sit on top
+  for (let k = XI.length - 1; k >= 0; k--) {
+    const it = XI[k];
+    if (it.onmark || it.off || it.px < -10 || it.py < -10 || it.px > PW + 10 || it.py > PH + 10) continue;
+    if (it.kind === 'cty') {
+      const [r, a] = DOT[lv][it.tier];
+      ctx.globalAlpha = a;
+      ctx.beginPath(); ctx.arc(it.px, it.py, r, 0, 2 * Math.PI);
+      if (it.sub) { ctx.fillStyle = COL.card; ctx.fill(); ctx.lineWidth = 1.4; ctx.strokeStyle = COL.sub; ctx.stroke(); }
+      else { ctx.fillStyle = COL.fg; ctx.fill(); }
+    } else if (it.kind === 'cap') {
+      const s = far ? .72 : 1;
+      ctx.globalAlpha = far ? .75 : 1;
+      ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * it.px, dpr * it.py);
+      ctx.fillStyle = COL.fg; ctx.fill(STAR_PATH);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+  }
+  ctx.globalAlpha = 1;
+  // the names on show, as SVG text (only these few are on the page)
+  let html = '';
+  for (const [it, [, x, y, anchor]] of shown) {
+    const pos = `transform="translate(${it.px.toFixed(1)},${it.py.toFixed(1)})"`;
+    if (it.kind === 'nm') html += `<g class="nm" ${pos}><text y="${y}">${esc(it.text)}</text></g>`;
+    else if (it.kind === 'isl') html += `<g class="isl${it.small ? ' sm' : ''}" ${pos}><text>${esc(it.text)}</text></g>`;
+    else html += `<g class="${it.kind}${it.sub ? ' sub' : ''}${it.tier < 2 ? ' t0' : ''}" ${pos}><text class="xl" x="${x}" y="${y}" dy=".35em" style="text-anchor:${anchor}">${esc(it.text)}</text></g>`;
+  }
+  ovx.innerHTML = html;
+  // what a tap can open: every dot or star on screen (at least 18 px wide, for fingers), and every name on show
+  HITS = [];
+  for (const it of XI) {
+    if (!it.p || it.onmark || it.off || it.px < -10 || it.py < -10 || it.px > PW + 10 || it.py > PH + 10) continue;
+    const r = Math.max(9, it.r || 6);
+    HITS.push({ p: it.p, x: it.px, y: it.py, box: [it.px - r, it.py - r, it.px + r, it.py + r] });
+  }
+  for (const [it, [b]] of shown) if (it.p) HITS.push({ p: it.p, x: it.px, y: it.py, box: b, label: true });
+}
+$('#moHead').addEventListener('click', () => { OPT.open = $('#mapopts').classList.contains('closed'); saveOpt(); renderExtras(); });
+$('#optAns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; OPT.ans = b.dataset.v === '1'; saveOpt(); renderMarks(); renderExtras(); });
+$('#optNom').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; OPT.nom = b.dataset.v === '1'; saveOpt(); renderExtras(); });
+$('#cityMore').addEventListener('click', () => { OPT.cityMore = !OPT.cityMore; saveOpt(); renderExtras(); });
+$('#optCity').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; OPT.city = +b.dataset.v; saveOpt(); renderExtras(); });
+
+/* ---------- a place's card ---------- */
+let card = null;  // { p, x, y }: the place on show, at its map position
+function hitAt(px, py) {
+  if (!S || S.phase === 'play') return null;  // never during a round: it would give the answer away
+  if (raf) { cancelAnimationFrame(raf); draw(); }  // a zoom not drawn yet: draw it, so the tap meets what is on screen
+  let best = null, bs = Infinity;
+  for (const el of ovm.children) {  // the game's own marks first
+    if (!el.dataset.q) continue;
+    const [x, y] = toScreen(+el.dataset.x, +el.dataset.y), d = Math.hypot(px - x, py - y);
+    if (d <= 14 && d - 100 < bs) { bs = d - 100; best = BYQ.get(+el.dataset.q); }
+  }
+  for (const h of HITS) {
+    if (px < h.box[0] || px > h.box[2] || py < h.box[1] || py > h.box[3]) continue;
+    // a name counts as 5 px away: a tap right on a dot wins over a neighbour's name lying across it
+    const d = h.label ? 5 : Math.hypot(px - h.x, py - h.y);
+    if (d < bs) { bs = d; best = h.p; }
+  }
+  return best;
+}
+function cardHtml(p) {
+  // distance from the round's mark (a round's card), or from the nearest of the five (the results)
+  const ks = shown() != null ? [shown()] : [0, 1, 2, 3, 4];
+  let k = ks[0], d = Infinity;
+  for (const j of ks) { const e = km(p, target(j)); if (e < d) { d = e; k = j; } }
+  const dist = d < 0.5 ? `<b>Το σημάδι του γύρου ${k + 1}</b>`
+    : `<b>${fmtKm(d)}</b> από το σημάδι του γύρου ${k + 1} (${esc(target(k).name)})`;
+  const wiki = p.qid ? `https://www.wikidata.org/wiki/Special:GoToLinkedPage/elwiki/Q${p.qid}`
+    : `https://el.wikipedia.org/w/index.php?search=${encodeURIComponent(p.name)}`;
+  const maps = `https://www.google.com/maps/search/?api=1&query=${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+  return `<button type="button" class="x" id="pcardX" aria-label="Κλείσιμο"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h3>${esc(p.name)}${p.reg ? `<span class="reg">${esc(p.reg)}</span>` : ''}</h3>
+    ${p.sub ? '<p class="sub">Προάστιο: δεν μετράει ως απάντηση</p>' : ''}
+    <p><b>${nf.format(p.pop)}</b> κάτοικοι</p>
+    <p>${dist}</p>
+    <div class="links"><a href="${wiki}" target="_blank" rel="noopener">Βικιπαίδεια ↗</a><a href="${maps}" target="_blank" rel="noopener">Maps ↗</a></div>`;
+}
+function openCard(p) {
+  card = { p };
+  const el = $('#pcard');
+  el.innerHTML = cardHtml(p);
+  el.hidden = false;
+  placeCard();
+}
+function closeCard() { card = null; $('#pcard').hidden = true; }
+// beside the place, on whichever side has room, and always inside the map
+function placeCard() {
+  const el = $('#pcard');
+  if (!card) return;
+  const [px, py] = toScreen(card.p.x, card.p.y), w = el.offsetWidth, h = el.offsetHeight;
+  let x = px + 16, y = py - 20;
+  if (x + w > PW - 8) x = px - 16 - w;
+  x = Math.max(8, Math.min(x, PW - w - 8));
+  y = Math.max(8, Math.min(y, PH - h - 8));
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+}
+$('#pcard').addEventListener('click', e => { if (e.target.closest('#pcardX')) closeCard(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && card) { closeCard(); e.stopImmediatePropagation(); } }, true);
+// a tap: the pointer went down and up in about the same spot
+let tap = null;
+chart.addEventListener('pointerdown', e => { tap = e.target.closest('button, .mapopts, .pcard') ? null : { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+chart.addEventListener('pointerup', e => {
+  if (!tap || ptrs.size > 1 || Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6) { tap = null; return; }
+  tap = null;
+  const r = chart.getBoundingClientRect(), p = hitAt(e.clientX - r.left, e.clientY - r.top);
+  if (p) openCard(p); else closeCard();
+}, true);
+// the hand pointer over anything that opens a card (mouse only)
+chart.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse' || e.buttons) return;
+  const r = chart.getBoundingClientRect();
+  chart.classList.toggle('hit', !!hitAt(e.clientX - r.left, e.clientY - r.top));
+});
 
 let anim = 0;
 function goTo(t, animate) {
@@ -859,10 +1547,10 @@ function boxAround(pts, min) {
   return [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
 }
 function focusView(animate) {
-  if (S.phase === 'play') { fitPad = PW < 600 ? 6 : 18; fitBoxNow = target(S.round).x > GR_PLAY[2] - 20 ? GR_BOX : GR_PLAY; }
-  else if (S.phase === 'reveal') {
-    const g = S.guesses[S.round];
-    fitBoxNow = boxAround([target(S.round), BYQ.get(g.q)], 90); fitPad = 64;
+  if (S.phase === 'play') { fitPad = PW < 600 ? 6 : 18; fitBoxNow = target(S.round).x > GR_PLAY[2] - 20 ? GR_BOX : playBox(fitPad); }
+  else if (shown() != null) {
+    const k = shown(), g = S.guesses[k];
+    fitBoxNow = boxAround([target(k), BYQ.get(g.q)], 90); fitPad = 64;
   } else {
     fitBoxNow = boxAround([...S.targets.map(q => BYQ.get(q)), ...S.guesses.map(g => BYQ.get(g.q))], 200); fitPad = 48;
   }
@@ -878,7 +1566,7 @@ function zoomAt(px, py, f) {
 // drag, pinch, wheel
 const ptrs = new Map();
 chart.addEventListener('pointerdown', e => {
-  if (e.target.closest('button')) return;
+  if (e.target.closest('button, .mapopts, .pcard')) return;
   cancelAnimationFrame(anim); anim = 0;
   chart.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -912,20 +1600,20 @@ chart.addEventListener('wheel', e => {
   zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(dy * 0.0016));
 }, { passive: false });
 chart.addEventListener('dblclick', e => {
-  if (e.target.closest('button')) return;
+  if (e.target.closest('button, .mapopts, .pcard')) return;
   const r = chart.getBoundingClientRect();
   zoomAt(e.clientX - r.left, e.clientY - r.top, 0.5);
 });
 $('#zin').addEventListener('click', () => goTo({ ...V, s: V.s * 0.55 }, true));
 $('#zout').addEventListener('click', () => goTo({ ...V, s: V.s / 0.55 }, true));
 $('#zfit').addEventListener('click', () => goTo(fit(fitBoxNow, fitPad), true));
-new ResizeObserver(() => { measure(); goTo(fit(fitBoxNow, fitPad), false); }).observe(chart);
+new ResizeObserver(() => { measure(); measureUi(); goTo(fit(fitBoxNow, fitPad), false); }).observe(chart);
 
 /* ---------- start ---------- */
 function start(data) {
-  measure();
+  measure(); renderBand();
   if (data && validState(data.S)) { S = data.S; renderAll(); focusView(false); }
-  else loadDay(todayKey(), false);
+  else route(false);
 }
 window.claude?.hot?.snapshot?.(() => ({ S }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
