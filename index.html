@@ -58,6 +58,7 @@ a:hover { text-decoration-style: solid; }
   display: flex; flex-direction: column; align-items: flex-end; gap: 10px; max-width: calc(100vw - 40px); pointer-events: none; }
 .band { padding: 15px; background-color: var(--band-bg); color: var(--band-fg); border-radius: 8px; box-shadow: 0 4px 8px rgba(0, 0, 0, .2);
   font-family: Arial, sans-serif; font-size: 16px; font-weight: bold; line-height: normal; animation: bandIn .5s; }
+.band.here { background-color: #2f9e44; }
 @keyframes bandIn { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---------- frame ---------- */
@@ -288,7 +289,15 @@ button.pip:hover { transform: translateY(-2px); box-shadow: 0 2px 0 var(--foregr
 .secondary { min-height: 48px; padding: 0 18px; background: transparent; color: var(--foreground); border: 2px solid var(--foreground); border-radius: 0; font: 700 13px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
 .secondary:hover { background: var(--accent-neon); color: var(--dot-ring); }
 a.secondary { display: inline-flex; align-items: center; text-decoration: none; }
-.linkbtn[aria-current] { text-decoration: none; background: var(--accent-neon); padding: 1px 4px; }
+.escore { font: 800 26px/1 var(--body); letter-spacing: -.03em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.escore small { font: 500 12px var(--mono); letter-spacing: 0; color: var(--muted-foreground); margin: 0 6px 0 3px; }
+.escore small:first-child { margin-left: 0; text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; }
+.prow { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; }
+.prow .linkbtn { margin: 0; }
+.pseg { display: flex; border: 2px solid var(--foreground); }
+.pseg a { padding: 7px 10px; font: 700 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; text-decoration: none; color: var(--foreground); background: var(--card); }
+.pseg a + a { border-left: 2px solid var(--foreground); }
+.pseg a.on { background: var(--foreground); color: var(--background); }
 #stats, #arch { width: min(560px, calc(100vw - 32px)); max-height: 86vh; padding: 0; overflow: auto; background: var(--background); color: var(--foreground); border: 2px solid var(--foreground); box-shadow: 6px 6px 0 var(--foreground); }
 #stats::backdrop, #arch::backdrop { background: rgba(19, 17, 15, .45); }
 .dlg { padding: 20px 22px 24px; display: grid; gap: 16px; }
@@ -730,11 +739,11 @@ function renderAll() {
     return `<span class="pip${k === S.round && S.phase === 'play' ? ' cur' : ''}" title="Γύρος ${k + 1}"></span>`;
   }).join('');
   $('#total').textContent = nf.format(total());
-  if (ENDLESS) {  // endless: the average of all the rounds played, no pips
-    const n = S.guesses.length;
-    $('#total').textContent = n ? nf.format(Math.round(total() / n)) : '–';
-    $('#totmax').textContent = '/1000';
-    $('#pips').hidden = true;
+  if (ENDLESS) {  // endless: left the score of the round just played, right the average of all the rounds
+    const n = S.guesses.length, lg = S.guesses[n - 1];
+    $('#pips').innerHTML = `<span class="escore"><small>Σκορ γύρου</small>${lg ? nf.format(lg.pts) : '0'}<small>/1000</small></span>`;
+    $('#total').textContent = n ? nf.format(Math.round(total() / n)) : '0';
+    $('#totmax').textContent = '(μέσος όρος όλων των γύρων)';
   }
 
   $('#play').hidden = S.phase !== 'play';
@@ -817,7 +826,8 @@ function renderBand() {
   for (const [sel, when, who] of BANDS) {
     const diff = Math.round((when - Date.UTC(y, m - 1, d)) / 864e5);
     const n = Math.abs(diff);
-    $(sel).textContent = `${nf.format(n)} ${n === 1 ? 'μέρα' : 'μέρες'} ${diff >= 0 ? 'χωρίς' : 'με'} ${who}`;
+    $(sel).textContent = `${nf.format(n)} ${n === 1 ? 'μέρα' : 'μέρες'} ${diff >= 0 ? 'χωρίς' : 'με'} ${who}${diff < 0 ? '!' : ''}`;
+    $(sel).classList.toggle('here', diff <= 0);  // the day has come: green
   }
 }
 
@@ -841,8 +851,10 @@ if (PRACTICE) {
   $('h1').insertAdjacentHTML('beforeend', ' <span class="practag">Practice</span>');
   $('#today').textContent = 'Ξανά, με 5 νέα μέρη';
   // the two kinds of practice, and the way back to the game
-  $('.dlinks').insertAdjacentHTML('beforeend', `<a class="linkbtn" href="practice.html"${ENDLESS ? '' : ' aria-current="page"'}>5 γύροι</a>`
-    + `<a class="linkbtn" href="practice.html?endless"${ENDLESS ? ' aria-current="page"' : ''}>Ατέρμονο</a><a class="linkbtn" href="index.html">← Παιχνίδι</a>`);
+  // (one row: the way back on the left, the 5 γύροι | Ατέρμονο switch on the right; no date, no statistics)
+  $('.dateline').hidden = true;
+  $('.brand').insertAdjacentHTML('afterend', `<div class="prow"><a class="linkbtn" href="index.html">← Παιχνίδι</a><div class="pseg">`
+    + `<a href="practice.html"${ENDLESS ? '' : ' class="on" aria-current="page"'}>5 γύροι</a><a href="practice.html?endless"${ENDLESS ? ' class="on" aria-current="page"' : ''}>Ατέρμονο</a></div></div>`);
 }
 
 /* ---------- statistics (from the games saved in this browser) ---------- */
