@@ -287,6 +287,8 @@ button.pip:hover { transform: translateY(-2px); box-shadow: 0 2px 0 var(--foregr
 .tinybtn:hover { border-color: var(--foreground); color: var(--foreground); background: var(--accent-neon); }
 .secondary { min-height: 48px; padding: 0 18px; background: transparent; color: var(--foreground); border: 2px solid var(--foreground); border-radius: 0; font: 700 13px var(--mono); letter-spacing: .1em; text-transform: uppercase; }
 .secondary:hover { background: var(--accent-neon); color: var(--dot-ring); }
+a.secondary { display: inline-flex; align-items: center; text-decoration: none; }
+.linkbtn[aria-current] { text-decoration: none; background: var(--accent-neon); padding: 1px 4px; }
 #stats, #arch { width: min(560px, calc(100vw - 32px)); max-height: 86vh; padding: 0; overflow: auto; background: var(--background); color: var(--foreground); border: 2px solid var(--foreground); box-shadow: 6px 6px 0 var(--foreground); }
 #stats::backdrop, #arch::backdrop { background: rgba(19, 17, 15, .45); }
 .dlg { padding: 20px 22px 24px; display: grid; gap: 16px; }
@@ -358,7 +360,7 @@ button.pip:hover { transform: translateY(-2px); box-shadow: 0 2px 0 var(--foregr
       <p class="tag">Βρες την πόλη ή το χωριό που απεικονίζεται στο χάρτη, όσο πιο κοντά γίνεται κάθε φορά.</p>
       <div class="status">
         <div class="pips" id="pips" aria-label="Βαθμοί ανά γύρο"></div>
-        <div class="total" aria-label="Σύνολο βαθμών"><span id="total">0</span><small>/5000</small></div>
+        <div class="total" aria-label="Σύνολο βαθμών"><span id="total">0</span><small id="totmax">/5000</small></div>
       </div>
       <p class="notice" id="notice" hidden></p>
     </header>
@@ -414,6 +416,7 @@ button.pip:hover { transform: translateY(-2px); box-shadow: 0 2px 0 var(--foregr
         <div class="actions" id="friendwrap" hidden><button type="button" class="primary" id="friend"></button></div>
         <p class="hint" id="sharemsg" style="margin-top:10px"></p>
         <textarea id="sharetext" rows="10" readonly hidden aria-label="Αποτέλεσμα για αντιγραφή"></textarea>
+        <div class="actions" id="practwrap" hidden><a class="secondary" id="practBtn" href="practice.html">Εξάσκηση →</a></div>
         <div class="nextgame" id="nextgame">
           <p class="eyebrow" style="margin:0 0 4px">Επόμενο παιχνίδι σε</p>
           <b id="countdown">--:--:--</b>
@@ -502,8 +505,10 @@ const PL = D.p.map((a, i) => {
   const l = lfold(translit(g));
   const le = a[7] ? lfold(a[7]) : '';
   return { i, name: a[0], reg: D.r[a[1]], lon: a[2], lat: a[3], pop: a[4], tier: a[5], qid: a[6], x, y,
-    g, gw: g.split(' '), l, lw: l.split(' '), le, lew: le.split(' ') };
+    g, gw: g.split(' '), l, lw: l.split(' '), le, lew: le.split(' '), ri: a[1] };
 });
+// the νομός, so "νεοχωρι λεσ" or "neochori lesv" finds Νεοχώρι (Λέσβου)
+const REG = D.r.map(r => { const g = gnorm(r); return { gw: g.split(' '), lw: lfold(translit(g)).split(' ') }; });
 const BYQ = new Map(PL.map(p => [p.qid, p]));
 // nicknames: typing one offers the real place, e.g. "Γαύδος" -> Καστρί
 const ALIASES = [['Γαύδος', 21758160]].filter(([, q]) => BYQ.has(q)).map(([name, q]) => {
@@ -525,14 +530,26 @@ function rank(k, words, q, toks) {
   if (q.length >= 3 && k.includes(q)) return 3;
   return 9;
 }
-function search(raw, n = 6) {
+// every typed word starts a word of the νομός (a long word may miss its last letter: "λεσβος" -> Λέσβου)
+const regHas = (words, toks) => toks.every(t => words.some(w => w.startsWith(t) || (t.length >= 4 && w.startsWith(t.slice(0, -1)))));
+// the places that match, best first: exact name, start of the name, start of its words, inside the name;
+// then by population. All the places of an exact name are listed (Νεοχώρι: 34), else the best n.
+function search(raw, n = 10) {
   const greek = /[Ͱ-Ͽἀ-῿]/.test(raw);
   const q = greek ? gnorm(raw) : lfold(raw);
   if (!q) return [];
   const toks = q.split(' ');
+  const nameRank = (p, nq, nt) => greek ? rank(p.g, p.gw, nq, nt) : Math.min(rank(p.l, p.lw, nq, nt), rank(p.le, p.lew, nq, nt));
+  // the last words may be the νομός: the name from the first words, the νομός from the rest
+  const splits = [];
+  for (let k = toks.length - 1; k >= 1; k--) {
+    const rt = toks.slice(k), ok = REG.map(r => regHas(greek ? r.gw : r.lw, rt));
+    if (ok.some(Boolean)) splits.push({ nq: toks.slice(0, k).join(' '), nt: toks.slice(0, k), ok });
+  }
   const out = [];
   for (const p of PL) {
-    const r = greek ? rank(p.g, p.gw, q, toks) : Math.min(rank(p.l, p.lw, q, toks), rank(p.le, p.lew, q, toks));
+    let r = nameRank(p, q, toks);
+    for (const sp of splits) if (sp.ok[p.ri]) r = Math.min(r, nameRank(p, sp.nq, sp.nt));
     if (r < 9) out.push([r, p]);
   }
   if (q.length >= 4) for (const a of ALIASES) {
@@ -542,7 +559,7 @@ function search(raw, n = 6) {
     if (had) had[0] = Math.min(had[0], r); else out.push([r, a.p]);
   }
   out.sort((a, b) => a[0] - b[0] || b[1].pop - a[1].pop);
-  return out.slice(0, n);
+  return out.slice(0, Math.max(n, out.filter(o => o[0] === 0).length));
 }
 
 /* ---------- distances, points, wording ---------- */
@@ -623,6 +640,14 @@ function dailyTargets(key) {
 const SAVE_V = 2;
 // practice.html: five random places on every load, nothing saved, so the daily game is never touched
 const PRACTICE = true;
+// practice.html?endless: one round after another, never an end; nothing saved either
+const ENDLESS = PRACTICE && new URLSearchParams(location.search).has('endless');
+function endlessTarget(prev) {  // any place that can carry the dot, not one of the last 50 rounds
+  const pool = POOL.concat(LATE_JOIN.filter(([q]) => BYQ.has(q)).map(([q]) => BYQ.get(q))), recent = new Set(prev.slice(-50));
+  let p;
+  do p = pool[Math.floor(Math.random() * pool.length)]; while (recent.has(p.qid));
+  return p.qid;
+}
 function practiceTargets() {
   const chosen = [];
   for (const p of seededShuffle(POOL.concat(LATE_JOIN.filter(([q]) => BYQ.has(q)).map(([q]) => BYQ.get(q))), Math.random().toString(36).slice(2))) {
@@ -655,7 +680,7 @@ const total = () => S.guesses.reduce((a, g) => a + g.pts, 0);
 
 function loadDay(key, animate) {
   const saved = PRACTICE ? null : store.get('day.' + key, null);
-  S = validState(saved) && saved.day === key ? saved : { v: SAVE_V, day: key, targets: PRACTICE ? practiceTargets() : dailyTargets(key), guesses: [], round: 0, phase: 'play' };
+  S = validState(saved) && saved.day === key ? saved : { v: SAVE_V, day: key, targets: ENDLESS ? [endlessTarget([])] : PRACTICE ? practiceTargets() : dailyTargets(key), guesses: [], round: 0, phase: 'play' };
   // a past day not finished on its own day is played from the archive: it doesn't count in the statistics
   if (!PRACTICE && key !== todayKey() && S.phase !== 'done') S.arch = true;
   view = null;
@@ -676,7 +701,7 @@ function makeGuess(p) {
 }
 function nextRound() {
   if (S.phase !== 'reveal') return;
-  if (S.round < 4) { S.round++; S.phase = 'play'; }
+  if (ENDLESS || S.round < 4) { if (ENDLESS) S.targets.push(endlessTarget(S.targets)); S.round++; S.phase = 'play'; }
   else {
     S.phase = 'done';
     if (!S.arch) {
@@ -696,7 +721,7 @@ function renderAll() {
   $('#archtag').hidden = !S.arch && !S.shared;
   $('#archtag').textContent = S.shared ? 'Σκορ άλλου παίκτη' : 'Αρχείο';
   const you = !S.shared;  // the player's own game, or someone else's shared results
-  $('#date').textContent = PRACTICE ? 'Practice · 5 τυχαία μέρη' : `#${dayNum(S.day)} · ${longFmt.format(keyDate(S.day))}`;
+  $('#date').textContent = PRACTICE ? (ENDLESS ? 'Practice · ατέρμονο' : 'Practice · 5 τυχαία μέρη') : `#${dayNum(S.day)} · ${longFmt.format(keyDate(S.day))}`;
   const sk = shown();
   $('#pips').innerHTML = [0, 1, 2, 3, 4].map(k => {
     const g = S.guesses[k];
@@ -705,13 +730,19 @@ function renderAll() {
     return `<span class="pip${k === S.round && S.phase === 'play' ? ' cur' : ''}" title="Γύρος ${k + 1}"></span>`;
   }).join('');
   $('#total').textContent = nf.format(total());
+  if (ENDLESS) {  // endless: the average of all the rounds played, no pips
+    const n = S.guesses.length;
+    $('#total').textContent = n ? nf.format(Math.round(total() / n)) : '–';
+    $('#totmax').textContent = '/1000';
+    $('#pips').hidden = true;
+  }
 
   $('#play').hidden = S.phase !== 'play';
   $('#reveal').hidden = sk == null;
   $('#done').hidden = S.phase !== 'done' || sk != null;
 
   if (S.phase === 'play') {
-    $('#roundlbl').textContent = `Γύρος ${S.round + 1}/5`;
+    $('#roundlbl').textContent = ENDLESS ? `Γύρος ${S.round + 1}` : `Γύρος ${S.round + 1}/5`;
   }
   if (sk != null) {
     const t = target(sk), g = S.guesses[sk], gp = BYQ.get(g.q);
@@ -723,7 +754,7 @@ function renderAll() {
     $('#ryours').innerHTML = g.q === t.qid
       ? (you ? '<b>Το πέτυχες ΑΚΡΙΒΩΣ!</b>' : '<b>Το πέτυχε ΑΚΡΙΒΩΣ!</b>')
       : `${you ? 'Η απάντησή σου' : 'Η απάντηση'}: <b>${esc(gp.name)}</b> <span class="reg">${esc(gp.reg)}</span>`;
-    $('#next').textContent = S.round < 4 ? 'Επόμενος γύρος' : 'Δες τα αποτελέσματα';
+    $('#next').textContent = ENDLESS || S.round < 4 ? 'Επόμενος γύρος' : 'Δες τα αποτελέσματα';
     $('#next').hidden = S.phase !== 'reveal';
     $('#back').hidden = S.phase !== 'done';
   }
@@ -753,6 +784,7 @@ function renderAll() {
     $('#done .sharecol').hidden = !you;
     $('#sharelink').hidden = !you || PRACTICE;
     $('#mine').hidden = you;
+    $('#practwrap').hidden = PRACTICE || !you;
     $('#shareAns').checked = !!store.get('shareAns', false);
     $('#myname').value = store.get('name', '');
     renderName(false);
@@ -763,7 +795,7 @@ function renderAll() {
     tick();
   }
 
-  $('#rounds').innerHTML = [0, 1, 2, 3, 4].map(k => {
+  $('#rounds').innerHTML = (ENDLESS ? S.targets.map((_, k) => k).reverse().slice(0, 100) : [0, 1, 2, 3, 4]).map(k => {
     const g = S.guesses[k];
     if (!g) {
       const now = k === S.round && S.phase === 'play';
@@ -808,6 +840,9 @@ if (PRACTICE) {
   document.title += ' · Practice';
   $('h1').insertAdjacentHTML('beforeend', ' <span class="practag">Practice</span>');
   $('#today').textContent = 'Ξανά, με 5 νέα μέρη';
+  // the two kinds of practice, and the way back to the game
+  $('.dlinks').insertAdjacentHTML('beforeend', `<a class="linkbtn" href="practice.html"${ENDLESS ? '' : ' aria-current="page"'}>5 γύροι</a>`
+    + `<a class="linkbtn" href="practice.html?endless"${ENDLESS ? ' aria-current="page"' : ''}>Ατέρμονο</a><a class="linkbtn" href="index.html">← Παιχνίδι</a>`);
 }
 
 /* ---------- statistics (from the games saved in this browser) ---------- */
